@@ -15,8 +15,14 @@ import signal
 import subprocess
 import time
 
+from execution_security import (
+    DEFAULT_MEMORY_LIMIT_MB,
+    ExecutionSecurityError,
+    run_isolated_lean,
+)
 
-VERIFIER_VERSION = '0.4-phase2'
+
+VERIFIER_VERSION = '1.0-isolated'
 ALLOWED_AXIOMS = frozenset({'propext', 'Classical.choice', 'Quot.sound'})
 TRUSTED_IMPORTS = frozenset({'Mathlib'})
 DECLARATION_RE = re.compile(r'[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*\Z')
@@ -38,6 +44,14 @@ class ProcessResult:
     seconds: float
     timed_out: bool = False
     launch_error: bool = False
+    memory_exceeded: bool = False
+    session_exceeded: bool = False
+    output_exceeded: bool = False
+    isolation_error: bool = False
+    isolation_applied: bool = False
+    peak_rss_mb: float = 0.0
+    memory_limit_mb: float | None = None
+    cleanup_succeeded: bool = True
 
 
 @dataclass(frozen=True)
@@ -52,6 +66,10 @@ class VerificationResult:
     axioms: tuple[str, ...]
     axiom_audit: str
     verification_seconds: float
+    isolation_applied: bool = False
+    peak_rss_mb: float = 0.0
+    memory_limit_mb: float | None = None
+    cleanup_succeeded: bool = True
 
     @property
     def passed(self):
@@ -74,6 +92,10 @@ class VerificationResult:
             'axiom_audit': self.axiom_audit,
             'verification_seconds': self.verification_seconds,
             'verifier_version': VERIFIER_VERSION,
+            'isolation_applied': self.isolation_applied,
+            'peak_rss_mb': self.peak_rss_mb,
+            'memory_limit_mb': self.memory_limit_mb,
+            'cleanup_succeeded': self.cleanup_succeeded,
         }
         if self.statement_sha256 is not None:
             fields['statement_sha256'] = self.statement_sha256
@@ -149,11 +171,22 @@ def parse_axiom_audit(output, declaration, allowed_axioms=ALLOWED_AXIOMS):
     return AxiomAudit('unauthorized', axioms)
 
 
-def classify_lean_result(returncode, output, declaration, timed_out=False, launch_error=False):
+def classify_lean_result(
+    returncode,
+    output,
+    declaration,
+    timed_out=False,
+    launch_error=False,
+    resource_exhausted=False,
+    isolation_error=False,
+    cleanup_failed=False,
+):
     audit = parse_axiom_audit(output, declaration)
     if timed_out:
         return 'timeout', audit
-    if launch_error:
+    if resource_exhausted:
+        return 'resource_exhaustion', audit
+    if launch_error or isolation_error or cleanup_failed:
         return 'runner_error', audit
     if returncode != 0:
         return 'lean_error', audit
@@ -185,7 +218,73 @@ def _terminate_process_group(process):
         return process.communicate()
 
 
-def run_lean(root, relative_path, timeout_seconds=180):
+def run_lean(
+    root,
+    relative_path,
+    timeout_seconds=180,
+    *,
+    require_isolation=False,
+    experiment_directory=None,
+    memory_limit_mb=DEFAULT_MEMORY_LIMIT_MB,
+    session_budget=None,
+):
+    root = Path(root).resolve()
+    relative_path = Path(relative_path)
+    if require_isolation:
+        if experiment_directory is None:
+            return ProcessResult(
+                None,
+                'Isolated verification requires dedicated experiment storage.',
+                0.0,
+                launch_error=True,
+                isolation_error=True,
+                memory_limit_mb=memory_limit_mb,
+            )
+        try:
+            outcome = run_isolated_lean(
+                root,
+                root / relative_path,
+                write_directory=experiment_directory,
+                timeout_seconds=timeout_seconds,
+                memory_limit_mb=memory_limit_mb,
+                session_budget=session_budget,
+            )
+        except ExecutionSecurityError as error:
+            return ProcessResult(
+                None,
+                _redact_output(f'{type(error).__name__}: {error}', root),
+                0.0,
+                launch_error=True,
+                isolation_error=True,
+                memory_limit_mb=memory_limit_mb,
+            )
+        suffix = []
+        if outcome.memory_exceeded:
+            suffix.append('Lean verification exceeded its process-group memory limit.')
+        if outcome.session_exceeded:
+            suffix.append('Lean verification exhausted the total research-session budget.')
+        if outcome.output_exceeded:
+            suffix.append('Lean verification exceeded its output limit.')
+        if not outcome.cleanup_succeeded:
+            suffix.append('Lean process-group cleanup could not be confirmed.')
+        output = outcome.output
+        if suffix:
+            output += ('\n' if output else '') + '\n'.join(suffix)
+        return ProcessResult(
+            outcome.returncode,
+            _redact_output(output, root),
+            outcome.seconds,
+            timed_out=outcome.timed_out,
+            launch_error=outcome.launch_error,
+            memory_exceeded=outcome.memory_exceeded,
+            session_exceeded=outcome.session_exceeded,
+            output_exceeded=outcome.output_exceeded,
+            isolation_error=outcome.isolation_error,
+            isolation_applied=outcome.isolation_applied,
+            peak_rss_mb=outcome.peak_rss_mb,
+            memory_limit_mb=memory_limit_mb,
+            cleanup_succeeded=outcome.cleanup_succeeded,
+        )
     started = time.monotonic()
     try:
         process = subprocess.Popen(
@@ -263,7 +362,18 @@ def _rejected_result(relative_path, declaration, statement_hash, message, status
     )
 
 
-def verify_task_candidate(root, task, proof_steps, relative_path, timeout_seconds=180):
+def verify_task_candidate(
+    root,
+    task,
+    proof_steps,
+    relative_path,
+    timeout_seconds=180,
+    *,
+    require_isolation=False,
+    experiment_directory=None,
+    memory_limit_mb=DEFAULT_MEMORY_LIMIT_MB,
+    session_budget=None,
+):
     declaration = task.get('name', '')
     statement = task.get('statement', '')
     expected_hash = task.get('statement_sha256')
@@ -283,13 +393,26 @@ def verify_task_candidate(root, task, proof_steps, relative_path, timeout_second
         _write_candidate(path, source)
     except CandidateRejected as error:
         return _rejected_result(relative_path, declaration, actual_hash, str(error))
-    process = run_lean(root, relative, timeout_seconds=timeout_seconds)
+    process = run_lean(
+        root,
+        relative,
+        timeout_seconds=timeout_seconds,
+        require_isolation=require_isolation,
+        experiment_directory=experiment_directory,
+        memory_limit_mb=memory_limit_mb,
+        session_budget=session_budget,
+    )
     status, audit = classify_lean_result(
         process.returncode,
         process.output,
         declaration,
         timed_out=process.timed_out,
         launch_error=process.launch_error,
+        resource_exhausted=(
+            process.memory_exceeded or process.session_exceeded or process.output_exceeded
+        ),
+        isolation_error=process.isolation_error,
+        cleanup_failed=not process.cleanup_succeeded,
     )
     return VerificationResult(
         status=status,
@@ -302,10 +425,24 @@ def verify_task_candidate(root, task, proof_steps, relative_path, timeout_second
         axioms=audit.axioms,
         axiom_audit=audit.status,
         verification_seconds=process.seconds,
+        isolation_applied=process.isolation_applied,
+        peak_rss_mb=process.peak_rss_mb,
+        memory_limit_mb=process.memory_limit_mb,
+        cleanup_succeeded=process.cleanup_succeeded,
     )
 
 
-def verify_existing_file(root, relative_path, declarations, timeout_seconds=180):
+def verify_existing_file(
+    root,
+    relative_path,
+    declarations,
+    timeout_seconds=180,
+    *,
+    require_isolation=False,
+    experiment_directory=None,
+    memory_limit_mb=DEFAULT_MEMORY_LIMIT_MB,
+    session_budget=None,
+):
     declaration_label = ','.join(declarations)
     try:
         if not declarations:
@@ -321,11 +458,21 @@ def verify_existing_file(root, relative_path, declarations, timeout_seconds=180)
                 raise CandidateRejected(f'Missing axiom audit command for {declaration}.')
     except (CandidateRejected, OSError) as error:
         return _rejected_result(relative_path, declaration_label, None, str(error))
-    process = run_lean(root, relative, timeout_seconds=timeout_seconds)
+    process = run_lean(
+        root,
+        relative,
+        timeout_seconds=timeout_seconds,
+        require_isolation=require_isolation,
+        experiment_directory=experiment_directory,
+        memory_limit_mb=memory_limit_mb,
+        session_budget=session_budget,
+    )
     audits = [parse_axiom_audit(process.output, declaration) for declaration in declarations]
     if process.timed_out:
         status = 'timeout'
-    elif process.launch_error:
+    elif process.memory_exceeded or process.session_exceeded or process.output_exceeded:
+        status = 'resource_exhaustion'
+    elif process.launch_error or process.isolation_error or not process.cleanup_succeeded:
         status = 'runner_error'
     elif process.returncode != 0:
         status = 'lean_error'
@@ -350,4 +497,8 @@ def verify_existing_file(root, relative_path, declarations, timeout_seconds=180)
         axioms=axioms,
         axiom_audit=audit_status,
         verification_seconds=process.seconds,
+        isolation_applied=process.isolation_applied,
+        peak_rss_mb=process.peak_rss_mb,
+        memory_limit_mb=process.memory_limit_mb,
+        cleanup_succeeded=process.cleanup_succeeded,
     )

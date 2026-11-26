@@ -17,6 +17,14 @@ import urllib.error
 import urllib.request
 import uuid
 
+from execution_security import (
+    DEFAULT_MEMORY_LIMIT_MB,
+    DEFAULT_SESSION_SECONDS,
+    ISOLATION_VERSION,
+    SessionBudget,
+    SessionBudgetExceeded,
+    verify_isolation_available,
+)
 from proof_plans import PlanContext, PlanError, serialize_plan, validate_and_render
 from research_objectives import (
     CATALOG_FINGERPRINT,
@@ -114,8 +122,8 @@ class OllamaClient:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             return json.load(response)
 
-    def installed_models(self):
-        response = self._request('/api/tags', timeout=15)
+    def installed_models(self, timeout_seconds=15):
+        response = self._request('/api/tags', timeout=timeout_seconds)
         models = {}
         for item in response.get('models', ()):
             name = item.get('name') or item.get('model')
@@ -128,7 +136,7 @@ class OllamaClient:
                 }
         return models
 
-    def propose(self, model, prompt, schema):
+    def propose(self, model, prompt, schema, timeout_seconds=300):
         started = time.monotonic()
         response = self._request(
             '/api/chat',
@@ -150,6 +158,7 @@ class OllamaClient:
                     {'role': 'user', 'content': prompt},
                 ],
             },
+            timeout=timeout_seconds,
         )
         raw = response['message']['content'].strip()
         metadata = {
@@ -401,6 +410,9 @@ def run_arm(
     model_digest=None,
     model_client=None,
     verifier=verify_task_candidate,
+    memory_limit_mb=DEFAULT_MEMORY_LIMIT_MB,
+    session_budget=None,
+    require_isolation=True,
 ):
     if arm not in ARMS:
         raise ValueError('unknown experimental arm')
@@ -417,6 +429,11 @@ def run_arm(
         'lean_timeout_seconds': lean_timeout_seconds,
         'objective_ids': [objective.task_id for objective in objectives],
         'worker_count': 1,
+        'memory_limit_mb': memory_limit_mb,
+        'total_session_seconds': (
+            None if session_budget is None else session_budget.total_seconds
+        ),
+        'isolation_version': ISOLATION_VERSION if require_isolation else None,
         'retrieval_profile': CATALOG_PROFILE if arm == 'ai_with_retrieval' else None,
         'retrieval_mode': 'name' if arm == 'ai_with_retrieval' else None,
         'plan_schema_version': PLAN_SCHEMA_VERSION,
@@ -442,6 +459,8 @@ def run_arm(
     }
     try:
         for objective in objectives:
+            if session_budget is not None:
+                session_budget.check()
             context = plan_context(objective)
             query_record = None
             retrieval_context = []
@@ -469,6 +488,8 @@ def run_arm(
                 ),
             }
             for attempt_number in range(1, attempt_limit + 1):
+                if session_budget is not None:
+                    session_budget.check()
                 model_metadata = {}
                 raw = None
                 plan = None
@@ -481,14 +502,24 @@ def run_arm(
                 else:
                     prompt = build_prompt(objective, retrieval_context, history)
                     try:
+                        model_timeout = (
+                            300
+                            if session_budget is None
+                            else session_budget.bounded_timeout(300)
+                        )
                         raw, model_metadata = model_client.propose(
-                            model, prompt, _plan_schema(context)
+                            model,
+                            prompt,
+                            _plan_schema(context),
+                            timeout_seconds=model_timeout,
                         )
                     except (OSError, ValueError, KeyError, urllib.error.URLError) as error:
                         plan_error = PlanError(
                             'infrastructure_error',
                             f'local model request failed: {type(error).__name__}: {error}',
                         )
+                    if session_budget is not None:
+                        session_budget.check()
                 if raw is not None and plan_error is None:
                     try:
                         plan = validate_and_render(raw, context)
@@ -534,6 +565,10 @@ def run_arm(
                         list(plan.proof_steps),
                         relative_path,
                         timeout_seconds=lean_timeout_seconds,
+                        require_isolation=require_isolation,
+                        experiment_directory=output_directory,
+                        memory_limit_mb=memory_limit_mb,
+                        session_budget=session_budget,
                     )
                     action = {
                         'schema': 'bsd-proof-plan',
@@ -553,6 +588,16 @@ def run_arm(
                     'model_call': model_metadata,
                     'retrieval_seconds': retrieval_seconds,
                     'worker_count': 1,
+                    'memory_limit_mb': memory_limit_mb,
+                    'peak_rss_mb': verification.peak_rss_mb,
+                    'isolation_applied': verification.isolation_applied,
+                    'cleanup_succeeded': verification.cleanup_succeeded,
+                    'total_session_seconds': (
+                        None if session_budget is None else session_budget.total_seconds
+                    ),
+                    'session_elapsed_seconds': (
+                        None if session_budget is None else session_budget.elapsed_seconds
+                    ),
                 }
                 previous_attempt_id, _artifact_id = store.record_attempt(
                     run_id=run_id,
@@ -583,7 +628,12 @@ def run_arm(
                     'axiom_audit': verification.axiom_audit,
                     'lean_seconds': verification.verification_seconds,
                     'model_call': model_metadata,
+                    'peak_rss_mb': verification.peak_rss_mb,
+                    'isolation_applied': verification.isolation_applied,
+                    'cleanup_succeeded': verification.cleanup_succeeded,
                 })
+                if session_budget is not None:
+                    session_budget.check()
                 if verification.passed:
                     objective_result['verified'] = True
                     break
@@ -591,6 +641,9 @@ def run_arm(
         store.finish_run(run_id, status='completed')
     except KeyboardInterrupt:
         store.finish_run(run_id, status='interrupted')
+        raise
+    except SessionBudgetExceeded:
+        store.finish_run(run_id, status='failed')
         raise
     except Exception:
         store.finish_run(run_id, status='failed')
@@ -609,6 +662,7 @@ def run_arm(
 
 def _source_hashes(root):
     names = (
+        'engine/execution_security.py',
         'engine/proof_plans.py',
         'engine/research_objectives.py',
         'engine/supervised_engine.py',
@@ -633,6 +687,9 @@ def run_experiment(
     model_client=None,
     catalog_factory=CatalogAccess,
     verifier=verify_task_candidate,
+    memory_limit_mb=DEFAULT_MEMORY_LIMIT_MB,
+    total_session_seconds=DEFAULT_SESSION_SECONDS,
+    require_isolation=True,
 ):
     root = Path(root).resolve()
     validate_objectives(objectives)
@@ -640,6 +697,12 @@ def run_experiment(
         raise ValueError('attempt limit must be between one and five')
     if not 1 <= lean_timeout_seconds <= 300:
         raise ValueError('Lean timeout must be between one and 300 seconds')
+    if not 256 <= memory_limit_mb <= 8192:
+        raise ValueError('memory limit must be between 256 and 8192 MB')
+    if not 60 <= total_session_seconds <= 7200:
+        raise ValueError('session budget must be between 60 and 7200 seconds')
+    if not require_isolation:
+        raise ValueError('supervised execution isolation cannot be disabled')
     models = tuple(dict.fromkeys(models))
     if any(model not in SUPPORTED_MODELS for model in models):
         raise ValueError('unsupported local model')
@@ -655,6 +718,9 @@ def run_experiment(
     if output_directory.exists() and any(output_directory.iterdir()):
         raise SupervisedEngineError('refusing to overwrite an existing experiment directory')
     output_directory.mkdir(parents=True, exist_ok=True)
+    session_budget = SessionBudget(total_session_seconds)
+    if verifier is verify_task_candidate:
+        verify_isolation_available(output_directory / 'security-preflight')
     database_path = output_directory / 'research.sqlite3'
     export_path = output_directory / 'research.json'
     report_path = output_directory / 'report.json'
@@ -664,7 +730,13 @@ def run_experiment(
         raise SupervisedEngineError('production research storage is not an experiment target')
     migrate_database(database_path, ())
     client = model_client or OllamaClient()
-    installed = client.installed_models() if models else {}
+    installed = (
+        client.installed_models(
+            timeout_seconds=session_budget.bounded_timeout(15)
+        )
+        if models else {}
+    )
+    session_budget.check()
     missing = [model for model in models if model not in installed]
     if missing:
         raise SupervisedEngineError('missing approved local models: ' + ', '.join(missing))
@@ -676,6 +748,8 @@ def run_experiment(
         'worker_count': 1,
         'attempt_limit': attempt_limit,
         'lean_timeout_seconds': lean_timeout_seconds,
+        'memory_limit_mb': memory_limit_mb,
+        'total_session_seconds': total_session_seconds,
         'catalog_profile': CATALOG_PROFILE,
         'catalog_fingerprint': CATALOG_FINGERPRINT,
         'objective_ids': [objective.task_id for objective in objectives],
@@ -688,6 +762,11 @@ def run_experiment(
             'model_output_executed_as_lean': False,
             'trusted_template_resolution_only': True,
             'network_endpoint': 'loopback Ollama only',
+            'lean_isolation': ISOLATION_VERSION,
+            'lean_network_access': 'denied by Seatbelt',
+            'lean_filesystem': 'read-only approved dependencies; experiment storage writable',
+            'process_group_memory_enforced': True,
+            'total_session_budget_enforced': True,
         },
     }
     _write_report(report_path, report)
@@ -715,6 +794,9 @@ def run_experiment(
                     attempt_limit,
                     lean_timeout_seconds,
                     verifier=verifier,
+                    memory_limit_mb=memory_limit_mb,
+                    session_budget=session_budget,
+                    require_isolation=require_isolation,
                 ))
                 _write_report(report_path, report)
                 for index, model in enumerate(models):
@@ -737,6 +819,9 @@ def run_experiment(
                             model_digest=installed[model].get('digest'),
                             model_client=client,
                             verifier=verifier,
+                            memory_limit_mb=memory_limit_mb,
+                            session_budget=session_budget,
+                            require_isolation=require_isolation,
                         ))
                         _write_report(report_path, report)
     except BaseException as error:
@@ -761,12 +846,21 @@ def main():
     parser.add_argument('--objectives', type=int, choices=range(1, len(OBJECTIVES) + 1), default=4)
     parser.add_argument('--attempts', type=int, choices=range(1, MAX_ATTEMPTS + 1), default=4)
     parser.add_argument('--lean-timeout', type=int, choices=range(1, 301), default=120)
+    parser.add_argument('--memory-mb', type=int, choices=range(256, 8193), default=DEFAULT_MEMORY_LIMIT_MB)
+    parser.add_argument(
+        '--session-seconds',
+        type=int,
+        choices=range(60, 7201),
+        default=DEFAULT_SESSION_SECONDS,
+    )
     args = parser.parse_args()
     report_path, report = run_experiment(
         objectives=OBJECTIVES[:args.objectives],
         models=args.models,
         attempt_limit=args.attempts,
         lean_timeout_seconds=args.lean_timeout,
+        memory_limit_mb=args.memory_mb,
+        total_session_seconds=args.session_seconds,
     )
     print('Supervised benchmark:', report['status'])
     print('Report:', report_path.relative_to(ROOT))

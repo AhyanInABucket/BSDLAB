@@ -106,6 +106,24 @@ class VerificationTests(unittest.TestCase):
             'timeout',
             classify_lean_result(None, '', DECLARATION, timed_out=True)[0],
         )
+        self.assertEqual(
+            'resource_exhaustion',
+            classify_lean_result(
+                None,
+                '',
+                DECLARATION,
+                resource_exhausted=True,
+            )[0],
+        )
+        self.assertEqual(
+            'runner_error',
+            classify_lean_result(
+                None,
+                '',
+                DECLARATION,
+                isolation_error=True,
+            )[0],
+        )
 
     def test_statement_hash_mismatch_stops_before_writing(self):
         bad_task = dict(TASK, statement_sha256='0' * 64)

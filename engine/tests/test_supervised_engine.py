@@ -87,7 +87,8 @@ class FakeModelClient:
         self.responses = list(responses)
         self.calls = 0
 
-    def installed_models(self):
+    def installed_models(self, timeout_seconds=15):
+        self.last_inventory_timeout_seconds = timeout_seconds
         return {
             'qwen2.5-coder:7b': {
                 'name': 'qwen2.5-coder:7b',
@@ -97,10 +98,11 @@ class FakeModelClient:
             }
         }
 
-    def propose(self, model, prompt, schema):
+    def propose(self, model, prompt, schema, timeout_seconds=300):
         self.calls += 1
         self.last_prompt = prompt
         self.last_schema = schema
+        self.last_timeout_seconds = timeout_seconds
         return self.responses.pop(0), {'seconds': 0.01, 'eval_count': 8}
 
 
@@ -113,6 +115,7 @@ class SupervisedEngineTests(unittest.TestCase):
         (self.root / 'lake-manifest.json').write_text('{}\n', encoding='utf-8')
         (self.root / 'lakefile.toml').write_text('name = "test"\n', encoding='utf-8')
         source_files = (
+            'execution_security.py',
             'proof_plans.py',
             'research_objectives.py',
             'supervised_engine.py',
@@ -129,7 +132,15 @@ class SupervisedEngineTests(unittest.TestCase):
     def tearDown(self):
         self.temporary.cleanup()
 
-    def fake_verifier(self, root, task, proof_steps, relative_path, timeout_seconds=120):
+    def fake_verifier(
+        self,
+        root,
+        task,
+        proof_steps,
+        relative_path,
+        timeout_seconds=120,
+        **_security,
+    ):
         expected = {
             'supervised_b_relation': 'exact WeierstrassCurve.b_relation W',
             'supervised_c_relation': 'exact WeierstrassCurve.c_relation W',
@@ -337,6 +348,15 @@ class SupervisedEngineTests(unittest.TestCase):
                 verifier=self.fake_verifier,
             )
         self.assertEqual(256, MODEL_OPTIONS['num_predict'])
+        with self.assertRaisesRegex(ValueError, 'cannot be disabled'):
+            run_experiment(
+                root=self.root,
+                output_directory=self.root / '.bsd-lab' / 'supervised' / 'no-isolation',
+                models=(),
+                catalog_factory=FakeCatalog,
+                verifier=self.fake_verifier,
+                require_isolation=False,
+            )
 
 
 if __name__ == '__main__':
