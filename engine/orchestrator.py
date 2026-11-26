@@ -3,8 +3,8 @@ import json
 import urllib.request
 
 from pathlib import Path
-from datetime import datetime, timezone
 
+from research_store import ResearchStore
 from task_library import TASKS, event_matches_task
 from verification import verify_task_candidate
 
@@ -12,7 +12,10 @@ ROOT = Path(__file__).resolve().parent.parent
 
 MODEL = "qwen2.5-coder:7b"
 API = "http://127.0.0.1:11434/api/chat"
-OUTPUT = ROOT / "docs" / "research.json"
+MODEL_CONFIGURATION = {
+    "temperature": 0.2,
+    "repeat_penalty": 1.2,
+}
 
 def ask_agent(role, prompt, limit=150, response_format=None):
 
@@ -23,11 +26,7 @@ def ask_agent(role, prompt, limit=150, response_format=None):
     payload = {
         "model": MODEL,
         "stream": False,
-        "options": {
-            "temperature": 0.2,
-            "num_predict": limit,
-            "repeat_penalty": 1.2
-        },
+        "options": {**MODEL_CONFIGURATION, "num_predict": limit},
         "messages": [
             {
                 "role": "system",
@@ -58,32 +57,6 @@ def ask_agent(role, prompt, limit=150, response_format=None):
         result = json.load(response)
 
     return result["message"]["content"].strip()
-
-
-def save_event(event):
-
-    event["timestamp"] = datetime.now(
-        timezone.utc
-    ).isoformat()
-
-    event["classification"] = "demonstration"
-    event["model"] = MODEL
-
-    if OUTPUT.exists() and OUTPUT.stat().st_size:
-        data = json.loads(OUTPUT.read_text())
-    else:
-        data = {"events": []}
-
-    data["events"].append(event)
-
-    temporary = OUTPUT.with_suffix(".tmp")
-
-    temporary.write_text(
-        json.dumps(data, indent=2)
-    )
-
-    temporary.replace(OUTPUT)
-
 
 
 def choose(role, prompt, count):
@@ -133,22 +106,11 @@ def verify(task, tactic, attempt):
     return verify_task_candidate(ROOT, task, [tactic], filename, timeout_seconds=180)
 
 
-def main():
-
+def run_session(store):
     print("=" * 45)
     print("BSD LAB - RESEARCH SESSION")
     print("=" * 45)
-
-
-    # AGENT 1: DIRECTOR
-
-    if OUTPUT.exists() and OUTPUT.stat().st_size:
-        history = json.loads(
-            OUTPUT.read_text()
-        ).get("events", [])
-    else:
-        history = []
-
+    history = store.history()
     completed = {
         item['id']
         for item in TASKS
@@ -193,16 +155,22 @@ def main():
     )
 
     task = available[selected]
-
+    store.register_task_version(task)
+    run_id = store.create_run(
+        run_kind='demonstration',
+        research_classification='demonstration',
+        model_name=MODEL,
+        model_configuration=MODEL_CONFIGURATION,
+        run_configuration={'engine': 'sequential', 'session_limit': 1},
+        worker_count=1,
+    )
     print("[DIRECTOR] Selected:", task["id"])
     print(task["statement"])
-
     previous = [
         event for event in history
         if event_matches_task(event, task)
         and event.get("agent") == "Prover"
     ]
-
     failed_tactics = {
         event.get("tactic")
         for event in previous
@@ -226,83 +194,77 @@ def main():
         (event.get("attempt", 0) for event in previous),
         default=0
     )
-
-
-    # AGENT 2: PROVER
-
-    while remaining and not passed:
-
-        attempt += 1
-
-        options = "\n".join(
-            f"{i+1}. {t}"
-            for i, t in enumerate(remaining)
-        )
-
-        selected = choose(
-            "prover",
-            f"Prove this theorem:\n"
-            f"{task['statement']}\n\n"
-            f"Previous feedback:\n{feedback}\n\n"
-            f"Choose one tactic:\n{options}",
-            len(remaining)
-        )
-
-        tactic = remaining.pop(selected)
-
-        print("[PROVER] Attempt:", attempt)
-        print("[PROVER] Tactic:", tactic)
-
-        # INDEPENDENT LEAN VERIFICATION
-
-        verification = verify(task, tactic, attempt)
-        passed = verification.passed
-        logs = verification.output
-        status = verification.public_status
-
-        print("[LEAN]", status.upper())
-        print(logs)
-
-        event = {
-            "agent": "Prover",
-            "task": task["id"],
-            "task_version": task['version'],
-            "statement": task['statement'],
-            "tactic": tactic,
-            "attempt": attempt,
-        }
-        event.update(verification.event_fields())
-        save_event(event)
-
-        feedback = logs[-1500:]
-
-    # AGENT 3: CRITIC
-
-    critique = ask_agent(
-        "critic",
-        f"Theorem:\n{task['statement']}\n"
-        f"Lean verification passed: {passed}\n"
-        "Explain its mathematical significance "
-        "and limitations in two sentences.",
-        limit=150
+    previous_attempt_id = next(
+        (event.get('attempt_id') for event in reversed(previous) if event.get('attempt_id')),
+        None,
     )
-
-    print("[CRITIC]", critique)
-
-    save_event({
-        "agent": "Critic",
-        "task": task["id"],
-        "task_version": task['version'],
-        "statement_sha256": task['statement_sha256'],
-        "statement": task['statement'],
-        "status": "reviewed",
-        "assessment": critique
-    })
-
+    try:
+        while remaining and not passed:
+            attempt += 1
+            options = "\n".join(
+                f"{i+1}. {t}"
+                for i, t in enumerate(remaining)
+            )
+            selected = choose(
+                "prover",
+                f"Prove this theorem:\n"
+                f"{task['statement']}\n\n"
+                f"Previous feedback:\n{feedback}\n\n"
+                f"Choose one tactic:\n{options}",
+                len(remaining)
+            )
+            tactic = remaining.pop(selected)
+            print("[PROVER] Attempt:", attempt)
+            print("[PROVER] Tactic:", tactic)
+            verification = verify(task, tactic, attempt)
+            passed = verification.passed
+            logs = verification.output
+            status = verification.public_status
+            print("[LEAN]", status.upper())
+            print(logs)
+            previous_attempt_id, _ = store.record_attempt(
+                run_id=run_id,
+                task=task,
+                attempt_number=attempt,
+                selection_source='ai',
+                action={'tactic': tactic},
+                verification=verification,
+                model_name=MODEL,
+                model_configuration={**MODEL_CONFIGURATION, 'num_predict': 64},
+                budget={'lean_timeout_seconds': 180},
+                previous_attempt_id=previous_attempt_id,
+            )
+            feedback = logs[-1500:]
+        critique = ask_agent(
+            "critic",
+            f"Theorem:\n{task['statement']}\n"
+            f"Lean verification passed: {passed}\n"
+            "Explain its mathematical significance "
+            "and limitations in two sentences.",
+            limit=150
+        )
+        print("[CRITIC]", critique)
+        store.record_review(
+            run_id=run_id,
+            attempt_id=previous_attempt_id,
+            task=task,
+            assessment=critique,
+            model_name=MODEL,
+        )
+        store.finish_run(run_id, status='completed')
+    except Exception:
+        store.finish_run(run_id, status='failed')
+        raise
     print("=" * 45)
     print("RESEARCH SESSION COMPLETE")
-    print("Results saved to docs/research.json")
+    print("Results saved through the normalized research store")
     print("=" * 45)
+    return True
+
+
+def main():
+    with ResearchStore(ROOT) as store:
+        return run_session(store)
 
 
 if __name__ == "__main__":

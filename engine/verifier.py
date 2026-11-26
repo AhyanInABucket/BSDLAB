@@ -1,14 +1,12 @@
 
-import json
 from pathlib import Path
-from datetime import datetime, timezone
 
+from research_store import ResearchStore
 from verification import verify_existing_file
 
 ROOT = Path(__file__).resolve().parent.parent
 
 PROOF = "BSDLab/Demo.lean"
-OUTPUT = ROOT / "docs" / "research.json"
 
 print("BSD Lab: Starting Lean verification...")
 
@@ -19,24 +17,29 @@ verification = verify_existing_file(
     timeout_seconds=180,
 )
 
-event = {
-    "timestamp": datetime.now(timezone.utc).isoformat(),
-    "agent": "Manual demonstration",
-    "classification": "demonstration",
-}
-event.update(verification.event_fields())
-
-if OUTPUT.exists() and OUTPUT.stat().st_size > 0:
-    data = json.loads(OUTPUT.read_text())
-else:
-    data = {"events": []}
-
-data["events"].append(event)
-
-temporary = OUTPUT.with_suffix('.tmp')
-temporary.write_text(json.dumps(data, indent=2), encoding='utf-8')
-temporary.replace(OUTPUT)
+with ResearchStore(ROOT) as store:
+    run_id = store.create_run(
+        run_kind='manual_verification',
+        research_classification='demonstration',
+        run_configuration={'proof': PROOF, 'declarations': verification.declaration.split(',')},
+        worker_count=1,
+    )
+    try:
+        store.record_attempt(
+            run_id=run_id,
+            task=None,
+            attempt_number=1,
+            selection_source='human',
+            action={'operation': 'verify_existing_file', 'file': PROOF},
+            verification=verification,
+            budget={'lean_timeout_seconds': 180},
+            agent='Manual demonstration',
+        )
+        store.finish_run(run_id, status='completed')
+    except Exception:
+        store.finish_run(run_id, status='failed')
+        raise
 
 print(verification.output)
-print("Verification:", event["status"].upper())
-print("Results saved to docs/research.json")
+print("Verification:", verification.public_status.upper())
+print("Results saved through the normalized research store")
