@@ -1,0 +1,127 @@
+{
+  "dataset_id": "bsd-lab-b1-development-v1",
+  "dataset_role": "development-only",
+  "independent_evaluation": false,
+  "ranking_tuning_allowed": true,
+  "notes": "Frozen before B1 ranking implementation. Results from this dataset must not be presented as held-out or independent evaluation.",
+  "queries": [
+    {
+      "id": "B1-DEV-01",
+      "pilot": "PILOT-01",
+      "profile": "pilot-project",
+      "query": "construct an integral short Weierstrass model y squared equals x cubed plus a x plus b",
+      "required_groups": [
+        ["WeierstrassCurve.short_integral_weierstrass_model"]
+      ]
+    },
+    {
+      "id": "B1-DEV-02",
+      "pilot": "PILOT-01",
+      "profile": "pilot-project",
+      "query": "discriminant formula for the short integral Weierstrass model",
+      "required_groups": [
+        ["WeierstrassCurve.short_integral_weierstrass_model.discriminant_eq"],
+        ["WeierstrassCurve.\u0394_of_isShortNF"]
+      ]
+    },
+    {
+      "id": "B1-DEV-03",
+      "pilot": "PILOT-02",
+      "profile": "pilot-upstream",
+      "query": "good reduction if and only if the reduced Weierstrass curve is elliptic",
+      "required_groups": [
+        ["WeierstrassCurve.hasGoodReduction_iff_isElliptic_reduction"]
+      ]
+    },
+    {
+      "id": "B1-DEV-04",
+      "pilot": "PILOT-02",
+      "profile": "pilot-upstream",
+      "query": "p-adic integers fraction field and residue field isomorphic to ZMod p",
+      "required_groups": [
+        ["PadicInt.isFractionRing"],
+        ["PadicInt.residueField"]
+      ]
+    },
+    {
+      "id": "B1-DEV-05",
+      "pilot": "PILOT-03",
+      "profile": "pilot-upstream",
+      "query": "count filtered affine solutions over ZMod using a finite set cardinality",
+      "required_groups": [
+        ["Finset.filter"],
+        ["Finset.card", "Fintype.card"]
+      ]
+    },
+    {
+      "id": "B1-DEV-06",
+      "pilot": "PILOT-03",
+      "profile": "pilot-project",
+      "query": "affine point count modulo a prime for an integral Weierstrass curve",
+      "required_groups": [
+        ["WeierstrassCurve.affine_point_count_mod_prime"]
+      ]
+    },
+    {
+      "id": "B1-DEV-07",
+      "pilot": "PILOT-04",
+      "profile": "pilot-upstream",
+      "query": "equivalence between elliptic curve points and affine equation solutions with the point at infinity",
+      "required_groups": [
+        ["WeierstrassCurve.Affine.pointEquiv"]
+      ]
+    },
+    {
+      "id": "B1-DEV-08",
+      "pilot": "PILOT-04",
+      "profile": "pilot-upstream",
+      "query": "Weierstrass affine equation equivalent to nonsingularity for an elliptic curve",
+      "required_groups": [
+        [
+          "WeierstrassCurve.Affine.equation_iff_nonsingular",
+          "WeierstrassCurve.Affine.equation_iff_nonsingular_of_\u0394_ne_zero"
+        ],
+        ["WeierstrassCurve.Affine.nonsingularPointEquiv"]
+      ]
+    },
+    {
+      "id": "B1-DEV-09",
+      "pilot": "PILOT-05",
+      "profile": "pilot-upstream",
+      "query": "transport finite cardinality across an equivalence of types",
+      "required_groups": [
+        ["Nat.card_congr", "Cardinal.toNat_congr", "Fintype.card_congr"]
+      ]
+    },
+    {
+      "id": "B1-DEV-10",
+      "pilot": "PILOT-05",
+      "profile": "pilot-project",
+      "query": "finite-field point count coefficient equals the Frobenius trace",
+      "required_groups": [
+        ["WeierstrassCurve.frobenius_trace_coefficient_eq_frobenius_trace"],
+        ["WeierstrassCurve.frobenius_trace"]
+      ]
+    },
+    {
+      "id": "B1-DEV-11",
+      "pilot": "PILOT-06",
+      "profile": "pilot-upstream",
+      "query": "local polynomial of a Weierstrass curve over a nonarchimedean local field",
+      "required_groups": [
+        ["WeierstrassCurve.localPolynomial"]
+      ]
+    },
+    {
+      "id": "B1-DEV-12",
+      "pilot": "PILOT-06",
+      "profile": "pilot-upstream",
+      "query": "connect p-adic residue-field point counts and good reduction to the elliptic curve local polynomial",
+      "required_groups": [
+        ["WeierstrassCurve.localPolynomial"],
+        ["PadicInt.residueField"],
+        ["WeierstrassCurve.hasGoodReduction_iff_isElliptic_reduction"]
+      ]
+    }
+  ]
+}

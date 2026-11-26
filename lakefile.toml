@@ -22,3 +22,7 @@ name = "Problems"
 [[lean_lib]]
 name = "Tests"
 globs = ["Tests.+"]
+
+[[lean_lib]]
+name = "BSDLab"
+globs = ["BSDLab.Retrieval.+"]
