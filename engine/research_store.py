@@ -544,6 +544,13 @@ def _normalize_verification_status(status):
         'audit_missing': 'audit_missing',
         'audit_ambiguous': 'audit_ambiguous',
         'unauthorized_axioms': 'unauthorized_axioms',
+        'invalid_response': 'invalid_response',
+        'forbidden_action': 'forbidden_action',
+        'missing_declaration': 'missing_declaration',
+        'elaboration_mismatch': 'elaboration_mismatch',
+        'unsolved_goals': 'unsolved_goals',
+        'resource_exhaustion': 'resource_exhaustion',
+        'infrastructure_error': 'infrastructure_error',
     }
     return mapping.get(status, 'infrastructure_error')
 
@@ -557,6 +564,13 @@ def _failure_class(status):
         'audit_missing': 'audit_rejection',
         'audit_ambiguous': 'audit_rejection',
         'unauthorized_axioms': 'audit_rejection',
+        'invalid_response': 'invalid_response',
+        'forbidden_action': 'forbidden_action',
+        'missing_declaration': 'missing_declaration',
+        'elaboration_mismatch': 'elaboration_mismatch',
+        'unsolved_goals': 'unsolved_goals',
+        'resource_exhaustion': 'resource_exhaustion',
+        'infrastructure_error': 'infrastructure_error',
     }
     return mapping.get(status)
 
@@ -709,6 +723,8 @@ class ResearchStore:
             )
             if cursor.rowcount != 1:
                 raise ImmutableRecordError('run is missing or already terminal')
+        if self.auto_export:
+            self.export_public_snapshot()
 
     def register_task_version(self, task, task_kind='demonstration'):
         statement_hash = sha256_text(task['statement'])

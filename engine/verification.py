@@ -130,7 +130,9 @@ def parse_axiom_audit(output, declaration, allowed_axioms=ALLOWED_AXIOMS):
     _validate_declaration(declaration)
     quoted = re.escape("'" + declaration + "'")
     depends = re.findall(
-        r'^' + quoted + r' depends on axioms: \[(.*?)\]\s*$', output, re.MULTILINE
+        r'^' + quoted + r' depends on axioms: \[(.*?)\]\s*$',
+        output,
+        re.MULTILINE | re.DOTALL,
     )
     none = re.findall(
         r'^' + quoted + r' does not depend on any axioms\s*$', output, re.MULTILINE

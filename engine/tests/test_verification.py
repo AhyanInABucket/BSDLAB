@@ -58,6 +58,15 @@ class VerificationTests(unittest.TestCase):
         self.assertEqual('passed', audit.status)
         self.assertEqual(('Classical.choice', 'Quot.sound', 'propext'), audit.axioms)
 
+    def test_multiline_axiom_reports_are_parsed_exactly(self):
+        audit = parse_axiom_audit(
+            "'fixed_theorem' depends on axioms: [propext,\n"
+            " Classical.choice,\n Quot.sound]\n",
+            DECLARATION,
+        )
+        self.assertEqual('passed', audit.status)
+        self.assertEqual(('Classical.choice', 'Quot.sound', 'propext'), audit.axioms)
+
     def test_no_axioms_is_accepted(self):
         audit = parse_axiom_audit(
             "'fixed_theorem' does not depend on any axioms\n",

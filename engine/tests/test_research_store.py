@@ -223,6 +223,35 @@ class ResearchStoreTests(unittest.TestCase):
                 [tuple(row) for row in rows],
             )
 
+    def test_structured_plan_failures_keep_exact_classifications(self):
+        self.migrate_empty()
+        with self.open_store() as store:
+            run_id = store.create_run('benchmark', 'known_result_benchmark')
+            for number, status in enumerate(
+                ('invalid_response', 'forbidden_action', 'infrastructure_error'),
+                start=1,
+            ):
+                store.record_attempt(
+                    run_id,
+                    self.catalog[0],
+                    number,
+                    'ai_no_retrieval',
+                    {'schema': 'bsd-proof-plan', 'validation_code': status},
+                    FakeVerification(status, status, returncode=None),
+                )
+            rows = store.connection.execute(
+                'SELECT normalized_status, failure_class '
+                'FROM proof_attempts ORDER BY attempt_number'
+            ).fetchall()
+            self.assertEqual(
+                [
+                    ('invalid_response', 'invalid_response'),
+                    ('forbidden_action', 'forbidden_action'),
+                    ('infrastructure_error', 'infrastructure_error'),
+                ],
+                [tuple(row) for row in rows],
+            )
+
     def test_single_writer_lock_and_shared_thread_serialization(self):
         self.migrate_empty()
         with self.open_store(auto_export=True) as store:
@@ -360,6 +389,15 @@ class ResearchStoreTests(unittest.TestCase):
                 store.export_public_snapshot(replace=fail_replace)
         self.assertEqual('previous snapshot\n', self.export.read_text(encoding='utf-8'))
         self.assertEqual([], list(self.root.glob('.research.json.*.tmp')))
+
+    def test_finishing_a_run_refreshes_the_atomic_export(self):
+        self.migrate_empty()
+        with self.open_store(auto_export=True) as store:
+            run_id = store.create_run('benchmark', 'known_result_benchmark')
+            store.finish_run(run_id, status='completed')
+        exported = json.loads(self.export.read_text(encoding='utf-8'))
+        self.assertEqual('completed', exported['research']['runs'][0]['status'])
+        self.assertIsNotNone(exported['research']['runs'][0]['finished_at'])
 
     def test_public_export_is_website_compatible_and_redacts_private_paths(self):
         event = {
