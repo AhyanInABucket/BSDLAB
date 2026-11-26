@@ -1,56 +1,18 @@
 
 import json
-import subprocess
 import urllib.request
-import re
 
 from pathlib import Path
 from datetime import datetime, timezone
+
+from task_library import TASKS, event_matches_task
+from verification import verify_task_candidate
 
 ROOT = Path(__file__).resolve().parent.parent
 
 MODEL = "qwen2.5-coder:7b"
 API = "http://127.0.0.1:11434/api/chat"
 OUTPUT = ROOT / "docs" / "research.json"
-
-ALLOWED_AXIOMS = {
-    "propext",
-    "Classical.choice",
-    "Quot.sound"
-}
-
-TASKS = [
-    {
-        "id": "BSD-001",
-        "name": "point_symmetry",
-        "statement": (
-            "theorem point_symmetry (x y : ℚ) "
-            "(h : y^2 = x^3 - 23) :\n"
-            "    (-y)^2 = x^3 - 23"
-        ),
-        "tactics": [
-            "simp",
-            "ring",
-            "simpa only [neg_sq] using h"
-        ]
-    },
-    {
-        "id": "BSD-002",
-        "name": "discriminant_identity",
-        "statement": (
-            "theorem discriminant_identity "
-            "(a b : ℚ) :\n"
-            "    -16 * (4*a^3 + 27*b^2) = "
-            "-64*a^3 - 432*b^2"
-        ),
-        "tactics": [
-            "simp",
-            "norm_num",
-            "ring"
-        ]
-    }
-]
-
 
 def ask_agent(role, prompt, limit=150, response_format=None):
 
@@ -167,73 +129,8 @@ def choose(role, prompt, count):
 
 
 def verify(task, tactic, attempt):
-
-    filename = (
-        f"BSDLab/{task['name']}_{attempt}.lean"
-    )
-
-    path = ROOT / filename
-
-    code = (
-        "import Mathlib\n\n"
-        + task["statement"]
-        + " := by\n  "
-        + tactic
-        + "\n\n#print axioms "
-        + task["name"]
-        + "\n"
-    )
-
-    path.write_text(code)
-
-    try:
-
-        result = subprocess.run(
-            ["lake", "env", "lean", filename],
-            cwd=ROOT,
-            capture_output=True,
-            text=True,
-            timeout=180
-        )
-
-    except subprocess.TimeoutExpired:
-        return False, "Lean timed out.", filename
-
-    logs = result.stdout + result.stderr
-
-    match = re.search(
-        re.escape(task["name"])
-        + r"' depends on axioms: \[(.*?)\]",
-        logs
-    )
-
-    audited = False
-
-    if match:
-
-        axioms = {
-            item.strip()
-            for item in match.group(1).split(",")
-            if item.strip()
-        }
-
-        audited = axioms.issubset(
-            ALLOWED_AXIOMS
-        )
-
-    elif (
-        f"'{task['name']}' does not depend "
-        "on any axioms" in logs
-    ):
-        audited = True
-
-    passed = (
-        result.returncode == 0
-        and audited
-        and "sorry" not in logs.lower()
-    )
-
-    return passed, logs, filename
+    filename = f"BSDLab/{task['name']}_{attempt}.lean"
+    return verify_task_candidate(ROOT, task, [tactic], filename, timeout_seconds=180)
 
 
 def main():
@@ -242,7 +139,7 @@ def main():
     print("BSD LAB - RESEARCH SESSION")
     print("=" * 45)
 
-    
+
     # AGENT 1: DIRECTOR
 
     if OUTPUT.exists() and OUTPUT.stat().st_size:
@@ -253,9 +150,9 @@ def main():
         history = []
 
     completed = {
-        event.get("task")
-        for event in history
-        if event.get("status") == "passed"
+        item['id']
+        for item in TASKS
+        if any(event.get('status') == 'passed' and event_matches_task(event, item) for event in history)
     }
 
     available = []
@@ -265,7 +162,7 @@ def main():
         failed_tactics = {
             event.get("tactic")
             for event in history
-            if event.get("task") == item["id"]
+            if event_matches_task(event, item)
             and event.get("status") == "failed"
         }
 
@@ -302,7 +199,7 @@ def main():
 
     previous = [
         event for event in history
-        if event.get("task") == task["id"]
+        if event_matches_task(event, task)
         and event.get("agent") == "Prover"
     ]
 
@@ -358,24 +255,24 @@ def main():
 
         # INDEPENDENT LEAN VERIFICATION
 
-        passed, logs, filename = verify(
-            task, tactic, attempt
-        )
-
-        status = "passed" if passed else "failed"
+        verification = verify(task, tactic, attempt)
+        passed = verification.passed
+        logs = verification.output
+        status = verification.public_status
 
         print("[LEAN]", status.upper())
         print(logs)
 
-        save_event({
+        event = {
             "agent": "Prover",
             "task": task["id"],
-            "file": filename,
+            "task_version": task['version'],
+            "statement": task['statement'],
             "tactic": tactic,
             "attempt": attempt,
-            "status": status,
-            "output": logs
-        })
+        }
+        event.update(verification.event_fields())
+        save_event(event)
 
         feedback = logs[-1500:]
 
@@ -395,6 +292,9 @@ def main():
     save_event({
         "agent": "Critic",
         "task": task["id"],
+        "task_version": task['version'],
+        "statement_sha256": task['statement_sha256'],
+        "statement": task['statement'],
         "status": "reviewed",
         "assessment": critique
     })
@@ -406,4 +306,12 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+
+    for session in range(2):
+
+        print(f"\nRESEARCH SESSION {session + 1}")
+
+        if main() is False:
+            break
+
+    print("\nRESEARCH CYCLE FINISHED")
