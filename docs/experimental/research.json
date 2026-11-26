@@ -1,0 +1,870 @@
+{
+  "events": [
+    {
+      "action": {
+        "action_ids": [
+          "action-rfl"
+        ],
+        "plan_sha256": "dfd55865e2cf0fb7de5f3c78f598a101eca550223a536f7135e6344c75ea1baa",
+        "schema": "bsd-proof-plan",
+        "schema_version": 1,
+        "steps": [
+          {
+            "operation": "rfl"
+          }
+        ]
+      },
+      "agent": "Prover",
+      "attempt": 1,
+      "attempt_id": "attempt_fc2475b9f34a434fa6cd9fcfb99c0de2",
+      "axiom_audit": "unauthorized",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext",
+        "sorryAx"
+      ],
+      "classification": "known_result_benchmark",
+      "declaration": "supervised_b_relation",
+      "file": ".bsd-lab/supervised/20261126T212619Z-cba87701/proofs/run_bdae546901c24a308ec03924d4c5fa2f/sri-001-1.lean",
+      "lean_returncode": 1,
+      "model": null,
+      "output": "<project>/.bsd-lab/supervised/20261126T212619Z-cba87701/proofs/run_bdae546901c24a308ec03924d4c5fa2f/sri-001-1.lean:5:2: error: Tactic `rfl` failed: The left-hand side\n  4 * W.b₈\nis not definitionally equal to the right-hand side\n  W.b₂ * W.b₆ - W.b₄ ^ 2\n\nW : WeierstrassCurve ℚ\n⊢ 4 * W.b₈ = W.b₂ * W.b₆ - W.b₄ ^ 2\n'supervised_b_relation' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]\n",
+      "program": "Supervised proof-search known-result benchmark",
+      "run_id": "run_bdae546901c24a308ec03924d4c5fa2f",
+      "selection_source": "deterministic",
+      "source_sha256": "a71d3312930caeff86f7c30245549ee112fbfdcf341811bb760fb2d4fe093296",
+      "statement": "theorem supervised_b_relation (W : WeierstrassCurve ℚ) :\n    4*W.b₈ = W.b₂*W.b₆ - W.b₄^2",
+      "statement_sha256": "aa5fd3b90dc00c91f47f502a6f8fe2ea02a89340cbcf65d83782a59e5bf4f71d",
+      "status": "failed",
+      "task": "SRI-001",
+      "task_version": 1,
+      "timestamp": "2026-11-26T21:26:26.844187+00:00",
+      "verification_seconds": 5.059,
+      "verification_status": "lean_error",
+      "worker": 1
+    },
+    {
+      "action": {
+        "action_ids": [
+          "action-assumption"
+        ],
+        "plan_sha256": "658d83aa08ac26d06415ddb2a768ebc0b4a4e6bd40bfba07356ab871c419e59e",
+        "schema": "bsd-proof-plan",
+        "schema_version": 1,
+        "steps": [
+          {
+            "operation": "assumption"
+          }
+        ]
+      },
+      "agent": "Prover",
+      "attempt": 2,
+      "attempt_id": "attempt_11b6b70c1598433ca40e854dedb378e5",
+      "axiom_audit": "unauthorized",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext",
+        "sorryAx"
+      ],
+      "classification": "known_result_benchmark",
+      "declaration": "supervised_b_relation",
+      "file": ".bsd-lab/supervised/20261126T212619Z-cba87701/proofs/run_bdae546901c24a308ec03924d4c5fa2f/sri-001-2.lean",
+      "lean_returncode": 1,
+      "model": null,
+      "output": "<project>/.bsd-lab/supervised/20261126T212619Z-cba87701/proofs/run_bdae546901c24a308ec03924d4c5fa2f/sri-001-2.lean:5:2: error: Tactic `assumption` failed\n\nW : WeierstrassCurve ℚ\n⊢ 4 * W.b₈ = W.b₂ * W.b₆ - W.b₄ ^ 2\n'supervised_b_relation' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]\n",
+      "program": "Supervised proof-search known-result benchmark",
+      "run_id": "run_bdae546901c24a308ec03924d4c5fa2f",
+      "selection_source": "deterministic",
+      "source_sha256": "cb257670984852846e6c376bdf875013802737d4d50d594805b8c829533820e0",
+      "statement": "theorem supervised_b_relation (W : WeierstrassCurve ℚ) :\n    4*W.b₈ = W.b₂*W.b₆ - W.b₄^2",
+      "statement_sha256": "aa5fd3b90dc00c91f47f502a6f8fe2ea02a89340cbcf65d83782a59e5bf4f71d",
+      "status": "failed",
+      "task": "SRI-001",
+      "task_version": 1,
+      "timestamp": "2026-11-26T21:26:32.704803+00:00",
+      "verification_seconds": 3.938,
+      "verification_status": "lean_error",
+      "worker": 1
+    },
+    {
+      "action": {
+        "action_ids": [
+          "action-b-relation"
+        ],
+        "plan_sha256": "f5729d47170e8ee1fd0d0678df433aa4c03046fe50e60f43970300c44a099300",
+        "schema": "bsd-proof-plan",
+        "schema_version": 1,
+        "steps": [
+          {
+            "operation": "exact",
+            "premise_id": "premise-b-relation"
+          }
+        ]
+      },
+      "agent": "Prover",
+      "attempt": 1,
+      "attempt_id": "attempt_c54be1073a9c462e972dadeb51fb7c22",
+      "axiom_audit": "passed",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "classification": "known_result_benchmark",
+      "declaration": "supervised_b_relation",
+      "file": ".bsd-lab/supervised/20261126T212619Z-cba87701/proofs/run_4803b27863924894b2d60945cd3e3f56/sri-001-1.lean",
+      "lean_returncode": 0,
+      "model": "qwen2.5-coder:7b",
+      "output": "'supervised_b_relation' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+      "program": "Supervised proof-search known-result benchmark",
+      "run_id": "run_4803b27863924894b2d60945cd3e3f56",
+      "selection_source": "ai_no_retrieval",
+      "source_sha256": "d68130d2c02d43b350c2ceaa5f42190c7cbf7fed9fdae679e1c7b163a0bd44e3",
+      "statement": "theorem supervised_b_relation (W : WeierstrassCurve ℚ) :\n    4*W.b₈ = W.b₂*W.b₆ - W.b₄^2",
+      "statement_sha256": "aa5fd3b90dc00c91f47f502a6f8fe2ea02a89340cbcf65d83782a59e5bf4f71d",
+      "status": "passed",
+      "task": "SRI-001",
+      "task_version": 1,
+      "timestamp": "2026-11-26T21:27:37.456332+00:00",
+      "verification_seconds": 43.389,
+      "verification_status": "passed",
+      "worker": 1
+    },
+    {
+      "action": {
+        "action_ids": [
+          "action-b-relation"
+        ],
+        "plan_sha256": "f5729d47170e8ee1fd0d0678df433aa4c03046fe50e60f43970300c44a099300",
+        "schema": "bsd-proof-plan",
+        "schema_version": 1,
+        "steps": [
+          {
+            "operation": "exact",
+            "premise_id": "premise-b-relation"
+          }
+        ]
+      },
+      "agent": "Prover",
+      "attempt": 1,
+      "attempt_id": "attempt_6c181b0671b346bcad84a203e3ea8afa",
+      "axiom_audit": "passed",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "classification": "known_result_benchmark",
+      "declaration": "supervised_b_relation",
+      "file": ".bsd-lab/supervised/20261126T212619Z-cba87701/proofs/run_d5e05a6034e24543a072cd488c775fb6/sri-001-1.lean",
+      "lean_returncode": 0,
+      "model": "qwen2.5-coder:7b",
+      "output": "'supervised_b_relation' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+      "program": "Supervised proof-search known-result benchmark",
+      "run_id": "run_d5e05a6034e24543a072cd488c775fb6",
+      "selection_source": "ai_with_retrieval",
+      "source_sha256": "d68130d2c02d43b350c2ceaa5f42190c7cbf7fed9fdae679e1c7b163a0bd44e3",
+      "statement": "theorem supervised_b_relation (W : WeierstrassCurve ℚ) :\n    4*W.b₈ = W.b₂*W.b₆ - W.b₄^2",
+      "statement_sha256": "aa5fd3b90dc00c91f47f502a6f8fe2ea02a89340cbcf65d83782a59e5bf4f71d",
+      "status": "passed",
+      "task": "SRI-001",
+      "task_version": 1,
+      "timestamp": "2026-11-26T21:28:31.588624+00:00",
+      "verification_seconds": 17.3,
+      "verification_status": "passed",
+      "worker": 1
+    }
+  ],
+  "research": {
+    "attempts": [
+      {
+        "action": {
+          "action_ids": [
+            "action-rfl"
+          ],
+          "plan_sha256": "dfd55865e2cf0fb7de5f3c78f598a101eca550223a536f7135e6344c75ea1baa",
+          "schema": "bsd-proof-plan",
+          "schema_version": 1,
+          "steps": [
+            {
+              "operation": "rfl"
+            }
+          ]
+        },
+        "action_schema": "trusted_template_action",
+        "action_schema_version": 1,
+        "artifacts": [
+          {
+            "artifact_id": "artifact_legacy_9a2c47c74d8b63042d0d2b73",
+            "axiom_audit": "unauthorized",
+            "axioms": [
+              "Classical.choice",
+              "Quot.sound",
+              "propext",
+              "sorryAx"
+            ],
+            "created_at": "2026-11-26T21:26:26.844187+00:00",
+            "declaration_name": "supervised_b_relation",
+            "dependencies": [
+              {
+                "catalog_fingerprint": null,
+                "declaration_id": null,
+                "declaration_name": "Classical.choice",
+                "dependency_artifact_id": null,
+                "dependency_kind": "axiom",
+                "dependency_order": 1,
+                "signature_sha256": null
+              },
+              {
+                "catalog_fingerprint": null,
+                "declaration_id": null,
+                "declaration_name": "Quot.sound",
+                "dependency_artifact_id": null,
+                "dependency_kind": "axiom",
+                "dependency_order": 2,
+                "signature_sha256": null
+              },
+              {
+                "catalog_fingerprint": null,
+                "declaration_id": null,
+                "declaration_name": "propext",
+                "dependency_artifact_id": null,
+                "dependency_kind": "axiom",
+                "dependency_order": 3,
+                "signature_sha256": null
+              },
+              {
+                "catalog_fingerprint": null,
+                "declaration_id": null,
+                "declaration_name": "sorryAx",
+                "dependency_artifact_id": null,
+                "dependency_kind": "axiom",
+                "dependency_order": 4,
+                "signature_sha256": null
+              }
+            ],
+            "environment_fingerprint": "3fb0f5e03006c00a44f3e3d15f00680c02f3211733ff46b684a11fb0269e6214",
+            "metadata_origin": "generated",
+            "relative_path": ".bsd-lab/supervised/20261126T212619Z-cba87701/proofs/run_bdae546901c24a308ec03924d4c5fa2f/sri-001-1.lean",
+            "source_sha256": "a71d3312930caeff86f7c30245549ee112fbfdcf341811bb760fb2d4fe093296",
+            "source_text": "import Mathlib\n\ntheorem supervised_b_relation (W : WeierstrassCurve ℚ) :\n    4*W.b₈ = W.b₂*W.b₆ - W.b₄^2 := by\n  rfl\n\n#print axioms supervised_b_relation\n",
+            "statement_sha256": "aa5fd3b90dc00c91f47f502a6f8fe2ea02a89340cbcf65d83782a59e5bf4f71d",
+            "verification_status": "lean_error"
+          }
+        ],
+        "attempt_id": "attempt_fc2475b9f34a434fa6cd9fcfb99c0de2",
+        "attempt_number": 1,
+        "axiom_audit": "unauthorized",
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext",
+          "sorryAx"
+        ],
+        "budget": {
+          "attempt_limit": 2,
+          "cleanup_succeeded": true,
+          "isolation_applied": true,
+          "lean_timeout_seconds": 120,
+          "max_plan_steps": 1,
+          "memory_limit_mb": 6144,
+          "model_call": {},
+          "model_output_tokens": 0,
+          "peak_rss_mb": 5223.141,
+          "retrieval_seconds": 0.0,
+          "session_elapsed_seconds": 7.7447944170000005,
+          "total_session_seconds": 600.0,
+          "worker_count": 1
+        },
+        "created_at": "2026-11-26T21:26:26.844187+00:00",
+        "diagnostic_public": "<project>/.bsd-lab/supervised/20261126T212619Z-cba87701/proofs/run_bdae546901c24a308ec03924d4c5fa2f/sri-001-1.lean:5:2: error: Tactic `rfl` failed: The left-hand side\n  4 * W.b₈\nis not definitionally equal to the right-hand side\n  W.b₂ * W.b₆ - W.b₄ ^ 2\n\nW : WeierstrassCurve ℚ\n⊢ 4 * W.b₈ = W.b₂ * W.b₆ - W.b₄ ^ 2\n'supervised_b_relation' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]\n",
+        "environment_fingerprint": "3fb0f5e03006c00a44f3e3d15f00680c02f3211733ff46b684a11fb0269e6214",
+        "failure_class": "unsolved_goals",
+        "inferred_fields": [],
+        "lean_returncode": 1,
+        "legacy_event_seq": null,
+        "metadata_origin": "original",
+        "model_configuration_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "model_digest": null,
+        "model_name": null,
+        "normalized_status": "lean_error",
+        "previous_attempt_id": null,
+        "proof_source_sha256": "a71d3312930caeff86f7c30245549ee112fbfdcf341811bb760fb2d4fe093296",
+        "public_status": "failed",
+        "retrieval": [],
+        "run_id": "run_bdae546901c24a308ec03924d4c5fa2f",
+        "selection_source": "deterministic",
+        "statement_sha256": "aa5fd3b90dc00c91f47f502a6f8fe2ea02a89340cbcf65d83782a59e5bf4f71d",
+        "task_id": "SRI-001",
+        "task_version": 1,
+        "verification_seconds": 5.059,
+        "verification_status": "lean_error",
+        "verifier_version": "1.0-isolated"
+      },
+      {
+        "action": {
+          "action_ids": [
+            "action-assumption"
+          ],
+          "plan_sha256": "658d83aa08ac26d06415ddb2a768ebc0b4a4e6bd40bfba07356ab871c419e59e",
+          "schema": "bsd-proof-plan",
+          "schema_version": 1,
+          "steps": [
+            {
+              "operation": "assumption"
+            }
+          ]
+        },
+        "action_schema": "trusted_template_action",
+        "action_schema_version": 1,
+        "artifacts": [
+          {
+            "artifact_id": "artifact_legacy_b5d6c9ca4c40c3b73c4b31de",
+            "axiom_audit": "unauthorized",
+            "axioms": [
+              "Classical.choice",
+              "Quot.sound",
+              "propext",
+              "sorryAx"
+            ],
+            "created_at": "2026-11-26T21:26:32.704803+00:00",
+            "declaration_name": "supervised_b_relation",
+            "dependencies": [
+              {
+                "catalog_fingerprint": null,
+                "declaration_id": null,
+                "declaration_name": "Classical.choice",
+                "dependency_artifact_id": null,
+                "dependency_kind": "axiom",
+                "dependency_order": 1,
+                "signature_sha256": null
+              },
+              {
+                "catalog_fingerprint": null,
+                "declaration_id": null,
+                "declaration_name": "Quot.sound",
+                "dependency_artifact_id": null,
+                "dependency_kind": "axiom",
+                "dependency_order": 2,
+                "signature_sha256": null
+              },
+              {
+                "catalog_fingerprint": null,
+                "declaration_id": null,
+                "declaration_name": "propext",
+                "dependency_artifact_id": null,
+                "dependency_kind": "axiom",
+                "dependency_order": 3,
+                "signature_sha256": null
+              },
+              {
+                "catalog_fingerprint": null,
+                "declaration_id": null,
+                "declaration_name": "sorryAx",
+                "dependency_artifact_id": null,
+                "dependency_kind": "axiom",
+                "dependency_order": 4,
+                "signature_sha256": null
+              }
+            ],
+            "environment_fingerprint": "3fb0f5e03006c00a44f3e3d15f00680c02f3211733ff46b684a11fb0269e6214",
+            "metadata_origin": "generated",
+            "relative_path": ".bsd-lab/supervised/20261126T212619Z-cba87701/proofs/run_bdae546901c24a308ec03924d4c5fa2f/sri-001-2.lean",
+            "source_sha256": "cb257670984852846e6c376bdf875013802737d4d50d594805b8c829533820e0",
+            "source_text": "import Mathlib\n\ntheorem supervised_b_relation (W : WeierstrassCurve ℚ) :\n    4*W.b₈ = W.b₂*W.b₆ - W.b₄^2 := by\n  assumption\n\n#print axioms supervised_b_relation\n",
+            "statement_sha256": "aa5fd3b90dc00c91f47f502a6f8fe2ea02a89340cbcf65d83782a59e5bf4f71d",
+            "verification_status": "lean_error"
+          }
+        ],
+        "attempt_id": "attempt_11b6b70c1598433ca40e854dedb378e5",
+        "attempt_number": 2,
+        "axiom_audit": "unauthorized",
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext",
+          "sorryAx"
+        ],
+        "budget": {
+          "attempt_limit": 2,
+          "cleanup_succeeded": true,
+          "isolation_applied": true,
+          "lean_timeout_seconds": 120,
+          "max_plan_steps": 1,
+          "memory_limit_mb": 6144,
+          "model_call": {},
+          "model_output_tokens": 0,
+          "peak_rss_mb": 5223.984,
+          "retrieval_seconds": 0.0,
+          "session_elapsed_seconds": 13.605385208,
+          "total_session_seconds": 600.0,
+          "worker_count": 1
+        },
+        "created_at": "2026-11-26T21:26:32.704803+00:00",
+        "diagnostic_public": "<project>/.bsd-lab/supervised/20261126T212619Z-cba87701/proofs/run_bdae546901c24a308ec03924d4c5fa2f/sri-001-2.lean:5:2: error: Tactic `assumption` failed\n\nW : WeierstrassCurve ℚ\n⊢ 4 * W.b₈ = W.b₂ * W.b₆ - W.b₄ ^ 2\n'supervised_b_relation' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]\n",
+        "environment_fingerprint": "3fb0f5e03006c00a44f3e3d15f00680c02f3211733ff46b684a11fb0269e6214",
+        "failure_class": "unsolved_goals",
+        "inferred_fields": [],
+        "lean_returncode": 1,
+        "legacy_event_seq": null,
+        "metadata_origin": "original",
+        "model_configuration_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "model_digest": null,
+        "model_name": null,
+        "normalized_status": "lean_error",
+        "previous_attempt_id": "attempt_fc2475b9f34a434fa6cd9fcfb99c0de2",
+        "proof_source_sha256": "cb257670984852846e6c376bdf875013802737d4d50d594805b8c829533820e0",
+        "public_status": "failed",
+        "retrieval": [],
+        "run_id": "run_bdae546901c24a308ec03924d4c5fa2f",
+        "selection_source": "deterministic",
+        "statement_sha256": "aa5fd3b90dc00c91f47f502a6f8fe2ea02a89340cbcf65d83782a59e5bf4f71d",
+        "task_id": "SRI-001",
+        "task_version": 1,
+        "verification_seconds": 3.938,
+        "verification_status": "lean_error",
+        "verifier_version": "1.0-isolated"
+      },
+      {
+        "action": {
+          "action_ids": [
+            "action-b-relation"
+          ],
+          "plan_sha256": "f5729d47170e8ee1fd0d0678df433aa4c03046fe50e60f43970300c44a099300",
+          "schema": "bsd-proof-plan",
+          "schema_version": 1,
+          "steps": [
+            {
+              "operation": "exact",
+              "premise_id": "premise-b-relation"
+            }
+          ]
+        },
+        "action_schema": "trusted_template_action",
+        "action_schema_version": 1,
+        "artifacts": [
+          {
+            "artifact_id": "artifact_legacy_4d1302e56c9adf5cc0b63df1",
+            "axiom_audit": "passed",
+            "axioms": [
+              "Classical.choice",
+              "Quot.sound",
+              "propext"
+            ],
+            "created_at": "2026-11-26T21:27:37.456332+00:00",
+            "declaration_name": "supervised_b_relation",
+            "dependencies": [
+              {
+                "catalog_fingerprint": null,
+                "declaration_id": null,
+                "declaration_name": "Classical.choice",
+                "dependency_artifact_id": null,
+                "dependency_kind": "axiom",
+                "dependency_order": 1,
+                "signature_sha256": null
+              },
+              {
+                "catalog_fingerprint": null,
+                "declaration_id": null,
+                "declaration_name": "Quot.sound",
+                "dependency_artifact_id": null,
+                "dependency_kind": "axiom",
+                "dependency_order": 2,
+                "signature_sha256": null
+              },
+              {
+                "catalog_fingerprint": null,
+                "declaration_id": null,
+                "declaration_name": "propext",
+                "dependency_artifact_id": null,
+                "dependency_kind": "axiom",
+                "dependency_order": 3,
+                "signature_sha256": null
+              },
+              {
+                "catalog_fingerprint": "a332651e2bb344efd1af52d15b2d412c9d0990e9701f85f6c4fc0cb29a504609",
+                "declaration_id": "decl_903c9fd51c71f45c8216f1235ff806f3cc5aa498206fac8a95316b4b6e59454e",
+                "declaration_name": "WeierstrassCurve.b_relation",
+                "dependency_artifact_id": null,
+                "dependency_kind": "lean_declaration",
+                "dependency_order": 4,
+                "signature_sha256": "09d8048983d5d83a9900d4e06c529a19a8d06f520f11e4cfee2ea50291a5c84a"
+              }
+            ],
+            "environment_fingerprint": "3fb0f5e03006c00a44f3e3d15f00680c02f3211733ff46b684a11fb0269e6214",
+            "metadata_origin": "generated",
+            "relative_path": ".bsd-lab/supervised/20261126T212619Z-cba87701/proofs/run_4803b27863924894b2d60945cd3e3f56/sri-001-1.lean",
+            "source_sha256": "d68130d2c02d43b350c2ceaa5f42190c7cbf7fed9fdae679e1c7b163a0bd44e3",
+            "source_text": "import Mathlib\n\ntheorem supervised_b_relation (W : WeierstrassCurve ℚ) :\n    4*W.b₈ = W.b₂*W.b₆ - W.b₄^2 := by\n  exact WeierstrassCurve.b_relation W\n\n#print axioms supervised_b_relation\n",
+            "statement_sha256": "aa5fd3b90dc00c91f47f502a6f8fe2ea02a89340cbcf65d83782a59e5bf4f71d",
+            "verification_status": "passed"
+          }
+        ],
+        "attempt_id": "attempt_c54be1073a9c462e972dadeb51fb7c22",
+        "attempt_number": 1,
+        "axiom_audit": "passed",
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "budget": {
+          "attempt_limit": 2,
+          "cleanup_succeeded": true,
+          "isolation_applied": true,
+          "lean_timeout_seconds": 120,
+          "max_plan_steps": 1,
+          "memory_limit_mb": 6144,
+          "model_call": {
+            "eval_count": 191,
+            "eval_duration_ns": 10764660000,
+            "load_duration_ns": 4099970458,
+            "prompt_eval_count": 390,
+            "prompt_eval_duration_ns": 2200700000,
+            "seconds": 17.091
+          },
+          "model_output_tokens": 256,
+          "peak_rss_mb": 4537.047,
+          "retrieval_seconds": 0.0,
+          "session_elapsed_seconds": 78.35640054199999,
+          "total_session_seconds": 600.0,
+          "worker_count": 1
+        },
+        "created_at": "2026-11-26T21:27:37.456332+00:00",
+        "diagnostic_public": "'supervised_b_relation' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+        "environment_fingerprint": "3fb0f5e03006c00a44f3e3d15f00680c02f3211733ff46b684a11fb0269e6214",
+        "failure_class": null,
+        "inferred_fields": [],
+        "lean_returncode": 0,
+        "legacy_event_seq": null,
+        "metadata_origin": "original",
+        "model_configuration_sha256": "e92117067bcf521cdf70809d3e095c41e21553316624153a5f2789000daa7d03",
+        "model_digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+        "model_name": "qwen2.5-coder:7b",
+        "normalized_status": "verified",
+        "previous_attempt_id": null,
+        "proof_source_sha256": "d68130d2c02d43b350c2ceaa5f42190c7cbf7fed9fdae679e1c7b163a0bd44e3",
+        "public_status": "passed",
+        "retrieval": [],
+        "run_id": "run_4803b27863924894b2d60945cd3e3f56",
+        "selection_source": "ai_no_retrieval",
+        "statement_sha256": "aa5fd3b90dc00c91f47f502a6f8fe2ea02a89340cbcf65d83782a59e5bf4f71d",
+        "task_id": "SRI-001",
+        "task_version": 1,
+        "verification_seconds": 43.389,
+        "verification_status": "passed",
+        "verifier_version": "1.0-isolated"
+      },
+      {
+        "action": {
+          "action_ids": [
+            "action-b-relation"
+          ],
+          "plan_sha256": "f5729d47170e8ee1fd0d0678df433aa4c03046fe50e60f43970300c44a099300",
+          "schema": "bsd-proof-plan",
+          "schema_version": 1,
+          "steps": [
+            {
+              "operation": "exact",
+              "premise_id": "premise-b-relation"
+            }
+          ]
+        },
+        "action_schema": "trusted_template_action",
+        "action_schema_version": 1,
+        "artifacts": [
+          {
+            "artifact_id": "artifact_legacy_cb2e8bc7f785a8d35597028b",
+            "axiom_audit": "passed",
+            "axioms": [
+              "Classical.choice",
+              "Quot.sound",
+              "propext"
+            ],
+            "created_at": "2026-11-26T21:28:31.588624+00:00",
+            "declaration_name": "supervised_b_relation",
+            "dependencies": [
+              {
+                "catalog_fingerprint": null,
+                "declaration_id": null,
+                "declaration_name": "Classical.choice",
+                "dependency_artifact_id": null,
+                "dependency_kind": "axiom",
+                "dependency_order": 1,
+                "signature_sha256": null
+              },
+              {
+                "catalog_fingerprint": null,
+                "declaration_id": null,
+                "declaration_name": "Quot.sound",
+                "dependency_artifact_id": null,
+                "dependency_kind": "axiom",
+                "dependency_order": 2,
+                "signature_sha256": null
+              },
+              {
+                "catalog_fingerprint": null,
+                "declaration_id": null,
+                "declaration_name": "propext",
+                "dependency_artifact_id": null,
+                "dependency_kind": "axiom",
+                "dependency_order": 3,
+                "signature_sha256": null
+              },
+              {
+                "catalog_fingerprint": "a332651e2bb344efd1af52d15b2d412c9d0990e9701f85f6c4fc0cb29a504609",
+                "declaration_id": "decl_903c9fd51c71f45c8216f1235ff806f3cc5aa498206fac8a95316b4b6e59454e",
+                "declaration_name": "WeierstrassCurve.b_relation",
+                "dependency_artifact_id": null,
+                "dependency_kind": "retrieved_declaration",
+                "dependency_order": 4,
+                "signature_sha256": "09d8048983d5d83a9900d4e06c529a19a8d06f520f11e4cfee2ea50291a5c84a"
+              }
+            ],
+            "environment_fingerprint": "3fb0f5e03006c00a44f3e3d15f00680c02f3211733ff46b684a11fb0269e6214",
+            "metadata_origin": "generated",
+            "relative_path": ".bsd-lab/supervised/20261126T212619Z-cba87701/proofs/run_d5e05a6034e24543a072cd488c775fb6/sri-001-1.lean",
+            "source_sha256": "d68130d2c02d43b350c2ceaa5f42190c7cbf7fed9fdae679e1c7b163a0bd44e3",
+            "source_text": "import Mathlib\n\ntheorem supervised_b_relation (W : WeierstrassCurve ℚ) :\n    4*W.b₈ = W.b₂*W.b₆ - W.b₄^2 := by\n  exact WeierstrassCurve.b_relation W\n\n#print axioms supervised_b_relation\n",
+            "statement_sha256": "aa5fd3b90dc00c91f47f502a6f8fe2ea02a89340cbcf65d83782a59e5bf4f71d",
+            "verification_status": "passed"
+          }
+        ],
+        "attempt_id": "attempt_6c181b0671b346bcad84a203e3ea8afa",
+        "attempt_number": 1,
+        "axiom_audit": "passed",
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ],
+        "budget": {
+          "attempt_limit": 2,
+          "cleanup_succeeded": true,
+          "isolation_applied": true,
+          "lean_timeout_seconds": 120,
+          "max_plan_steps": 1,
+          "memory_limit_mb": 6144,
+          "model_call": {
+            "eval_count": 188,
+            "eval_duration_ns": 10542656000,
+            "load_duration_ns": 9248917,
+            "prompt_eval_count": 3836,
+            "prompt_eval_duration_ns": 23065302000,
+            "seconds": 33.668
+          },
+          "model_output_tokens": 256,
+          "peak_rss_mb": 5169.328,
+          "retrieval_seconds": 0.028906,
+          "session_elapsed_seconds": 132.488287375,
+          "total_session_seconds": 600.0,
+          "worker_count": 1
+        },
+        "created_at": "2026-11-26T21:28:31.588624+00:00",
+        "diagnostic_public": "'supervised_b_relation' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+        "environment_fingerprint": "3fb0f5e03006c00a44f3e3d15f00680c02f3211733ff46b684a11fb0269e6214",
+        "failure_class": null,
+        "inferred_fields": [],
+        "lean_returncode": 0,
+        "legacy_event_seq": null,
+        "metadata_origin": "original",
+        "model_configuration_sha256": "e92117067bcf521cdf70809d3e095c41e21553316624153a5f2789000daa7d03",
+        "model_digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+        "model_name": "qwen2.5-coder:7b",
+        "normalized_status": "verified",
+        "previous_attempt_id": null,
+        "proof_source_sha256": "d68130d2c02d43b350c2ceaa5f42190c7cbf7fed9fdae679e1c7b163a0bd44e3",
+        "public_status": "passed",
+        "retrieval": [
+          {
+            "catalog_fingerprint": "a332651e2bb344efd1af52d15b2d412c9d0990e9701f85f6c4fc0cb29a504609",
+            "catalog_profile": "pilot-upstream",
+            "created_at": "2026-11-26T21:28:31.588624+00:00",
+            "query_sha256": "152147532a94f8fb66736d926523abe78c9aa4a486e7b55e4254b7b96793c83c",
+            "query_text": "Weierstrass curve b invariant relation four b8 b2 b6 b4 square",
+            "result_limit": 10,
+            "results": [
+              {
+                "declaration_id": "decl_470689afb4248a0ebebc181421268956b9be95a5c125237178ef7b43956bf1af",
+                "declaration_kind": "definition",
+                "declaration_name": "WeierstrassCurve.b₂",
+                "module_name": "Mathlib.AlgebraicGeometry.EllipticCurve.Weierstrass",
+                "rank": 1,
+                "score": 820.0,
+                "signature_sha256": "dc3e9203281e77d01bfac03c7208a1bd598fe6d447de637793af5328ba1a9c8e"
+              },
+              {
+                "declaration_id": "decl_c704604b3e180addcdeeae828484dc80f625cca965d902899f2eb82eb782f746",
+                "declaration_kind": "definition",
+                "declaration_name": "WeierstrassCurve.b₄",
+                "module_name": "Mathlib.AlgebraicGeometry.EllipticCurve.Weierstrass",
+                "rank": 2,
+                "score": 820.0,
+                "signature_sha256": "dc3e9203281e77d01bfac03c7208a1bd598fe6d447de637793af5328ba1a9c8e"
+              },
+              {
+                "declaration_id": "decl_46b32271cea3956e29cdbefff27a1b8239af67efbdcbc62034fb21a61b4fdc72",
+                "declaration_kind": "definition",
+                "declaration_name": "WeierstrassCurve.b₆",
+                "module_name": "Mathlib.AlgebraicGeometry.EllipticCurve.Weierstrass",
+                "rank": 3,
+                "score": 820.0,
+                "signature_sha256": "dc3e9203281e77d01bfac03c7208a1bd598fe6d447de637793af5328ba1a9c8e"
+              },
+              {
+                "declaration_id": "decl_5c9ec3d1ab78c7a51c821f35401fa81d3a28527b2a31d93bd6abc4fc7d47cb96",
+                "declaration_kind": "definition",
+                "declaration_name": "WeierstrassCurve.b₈",
+                "module_name": "Mathlib.AlgebraicGeometry.EllipticCurve.Weierstrass",
+                "rank": 4,
+                "score": 820.0,
+                "signature_sha256": "dc3e9203281e77d01bfac03c7208a1bd598fe6d447de637793af5328ba1a9c8e"
+              },
+              {
+                "declaration_id": "decl_903c9fd51c71f45c8216f1235ff806f3cc5aa498206fac8a95316b4b6e59454e",
+                "declaration_kind": "theorem",
+                "declaration_name": "WeierstrassCurve.b_relation",
+                "module_name": "Mathlib.AlgebraicGeometry.EllipticCurve.Weierstrass",
+                "rank": 5,
+                "score": 695.0,
+                "signature_sha256": "09d8048983d5d83a9900d4e06c529a19a8d06f520f11e4cfee2ea50291a5c84a"
+              },
+              {
+                "declaration_id": "decl_6e5bce1fa5ada546128ab5b9b65a3d436b490c0186abc2ff6cc76e424d8bccca",
+                "declaration_kind": "theorem",
+                "declaration_name": "WeierstrassCurve.c_relation",
+                "module_name": "Mathlib.AlgebraicGeometry.EllipticCurve.Weierstrass",
+                "rank": 6,
+                "score": 695.0,
+                "signature_sha256": "6cc4cd7a4a7a9fa53401962b4141fd8155a82d5d1d7c9c1aa911d83bf94f8797"
+              },
+              {
+                "declaration_id": "decl_769040c62ac60d2de314853ee180870cbc29702512697c06c5ea3ef13d6db28d",
+                "declaration_kind": "theorem",
+                "declaration_name": "WeierstrassCurve.map_b₂",
+                "module_name": "Mathlib.AlgebraicGeometry.EllipticCurve.Weierstrass",
+                "rank": 7,
+                "score": 695.0,
+                "signature_sha256": "009bbeb027e5c5981643c7d3cefb66f567677c44cc41628f0c1fe8a7c0d726ef"
+              },
+              {
+                "declaration_id": "decl_596820bf80e7cabc66fbbbc26cb277d02acda8286857d2bcb1d1628f4ac0e72a",
+                "declaration_kind": "theorem",
+                "declaration_name": "WeierstrassCurve.map_b₄",
+                "module_name": "Mathlib.AlgebraicGeometry.EllipticCurve.Weierstrass",
+                "rank": 8,
+                "score": 695.0,
+                "signature_sha256": "5eadf6cc7ca0ffc2eaada91b6310a76bacc618a25846faf0ec828aaccec13ad1"
+              },
+              {
+                "declaration_id": "decl_3a1fc38a9438dfe6a918a178fa035a577173796042b64f68a3c48972eda7684f",
+                "declaration_kind": "theorem",
+                "declaration_name": "WeierstrassCurve.map_b₆",
+                "module_name": "Mathlib.AlgebraicGeometry.EllipticCurve.Weierstrass",
+                "rank": 9,
+                "score": 695.0,
+                "signature_sha256": "bace021550fe26589b07cb1e8e2fc06033972842c52c4f116ceabce52c9b194a"
+              },
+              {
+                "declaration_id": "decl_7f5da8df014d9b5da78763752df8ece0d869414cd38197ab84e209742b137987",
+                "declaration_kind": "theorem",
+                "declaration_name": "WeierstrassCurve.map_b₈",
+                "module_name": "Mathlib.AlgebraicGeometry.EllipticCurve.Weierstrass",
+                "rank": 10,
+                "score": 695.0,
+                "signature_sha256": "b18f4ef95d1cc257c7c982dfff290ccc48799e8efbe18811f1c491bf90076bc7"
+              }
+            ],
+            "retrieval_id": "retrieval_61532262aa364d87977303ef67d21257",
+            "retrieval_mode": "name"
+          }
+        ],
+        "run_id": "run_d5e05a6034e24543a072cd488c775fb6",
+        "selection_source": "ai_with_retrieval",
+        "statement_sha256": "aa5fd3b90dc00c91f47f502a6f8fe2ea02a89340cbcf65d83782a59e5bf4f71d",
+        "task_id": "SRI-001",
+        "task_version": 1,
+        "verification_seconds": 17.3,
+        "verification_status": "passed",
+        "verifier_version": "1.0-isolated"
+      }
+    ],
+    "reviews": [],
+    "runs": [
+      {
+        "environment_fingerprint": "3fb0f5e03006c00a44f3e3d15f00680c02f3211733ff46b684a11fb0269e6214",
+        "finished_at": "2026-11-26T21:26:32.706765+00:00",
+        "identity_origin": "generated",
+        "metadata_origin": "original",
+        "model_configuration_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "model_digest": null,
+        "model_name": null,
+        "research_classification": "known_result_benchmark",
+        "run_configuration_sha256": "09cb8686b7f819de1c82ae993a6aa6e862994e4bc6a757c5d4af217d4e26df47",
+        "run_id": "run_bdae546901c24a308ec03924d4c5fa2f",
+        "run_kind": "benchmark",
+        "started_at": "2026-11-26T21:26:19.426942+00:00",
+        "status": "completed",
+        "worker_count": 1
+      },
+      {
+        "environment_fingerprint": "3fb0f5e03006c00a44f3e3d15f00680c02f3211733ff46b684a11fb0269e6214",
+        "finished_at": "2026-11-26T21:27:37.462171+00:00",
+        "identity_origin": "generated",
+        "metadata_origin": "original",
+        "model_configuration_sha256": "e92117067bcf521cdf70809d3e095c41e21553316624153a5f2789000daa7d03",
+        "model_digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+        "model_name": "qwen2.5-coder:7b",
+        "research_classification": "known_result_benchmark",
+        "run_configuration_sha256": "1eccbe203ab09b48431d92e2ae034a18c01600267754ff72e3bf6e6eb7c0e837",
+        "run_id": "run_4803b27863924894b2d60945cd3e3f56",
+        "run_kind": "benchmark",
+        "started_at": "2026-11-26T21:26:32.708539+00:00",
+        "status": "completed",
+        "worker_count": 1
+      },
+      {
+        "environment_fingerprint": "3fb0f5e03006c00a44f3e3d15f00680c02f3211733ff46b684a11fb0269e6214",
+        "finished_at": "2026-11-26T21:28:31.594255+00:00",
+        "identity_origin": "generated",
+        "metadata_origin": "original",
+        "model_configuration_sha256": "e92117067bcf521cdf70809d3e095c41e21553316624153a5f2789000daa7d03",
+        "model_digest": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364",
+        "model_name": "qwen2.5-coder:7b",
+        "research_classification": "known_result_benchmark",
+        "run_configuration_sha256": "6cbf8718dcf074b92bea55c9d2b4d6281be0e709d24ac51313117f3b3032b343",
+        "run_id": "run_d5e05a6034e24543a072cd488c775fb6",
+        "run_kind": "benchmark",
+        "started_at": "2026-11-26T21:27:37.464503+00:00",
+        "status": "completed",
+        "worker_count": 1
+      }
+    ],
+    "task_versions": [
+      {
+        "declaration_name": "supervised_b_relation",
+        "environment_fingerprint": "3fb0f5e03006c00a44f3e3d15f00680c02f3211733ff46b684a11fb0269e6214",
+        "imports": [
+          "Mathlib"
+        ],
+        "metadata_origin": "trusted_catalog",
+        "program": "Supervised proof-search known-result benchmark",
+        "statement": "theorem supervised_b_relation (W : WeierstrassCurve ℚ) :\n    4*W.b₈ = W.b₂*W.b₆ - W.b₄^2",
+        "statement_sha256": "aa5fd3b90dc00c91f47f502a6f8fe2ea02a89340cbcf65d83782a59e5bf4f71d",
+        "task_id": "SRI-001",
+        "task_kind": "known_result_benchmark",
+        "title": "supervised_b_relation",
+        "version": 1
+      }
+    ]
+  },
+  "schema_version": 1,
+  "snapshot": {
+    "event_count": 4,
+    "generated_at": "2026-11-26T21:28:31.594668+00:00",
+    "historical_event_count": 0,
+    "historical_sequence_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}
