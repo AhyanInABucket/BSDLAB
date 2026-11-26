@@ -1,0 +1,155 @@
+{
+  "schema_version": 1,
+  "document": "BSD Lab public research map",
+  "source_document": "BSD_PILOT_TASKS.json",
+  "source_revision": 1,
+  "status": "review_only",
+  "generated_activity": false,
+  "disclaimer": "These objectives are review-only proposals. They are not activated production tasks, verified results or evidence of progress toward proving BSD.",
+  "branches": [
+    {
+      "id": "MODEL",
+      "title": "Integral model and reduction",
+      "description": "Fix the curve model and certify the good-reduction hypotheses needed by downstream local-factor definitions.",
+      "objective_ids": [
+        "PILOT-01",
+        "PILOT-02"
+      ]
+    },
+    {
+      "id": "COUNT",
+      "title": "Finite-field point counts",
+      "description": "Connect exact affine enumeration to the genuine elliptic-curve point type and Frobenius traces.",
+      "objective_ids": [
+        "PILOT-03",
+        "PILOT-04",
+        "PILOT-05"
+      ]
+    },
+    {
+      "id": "LOCAL",
+      "title": "Local polynomial interface",
+      "description": "Use the actual pinned Mathlib local-polynomial definition rather than a duplicate toy construction.",
+      "objective_ids": [
+        "PILOT-06"
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "id": "PILOT-01",
+      "proposal_revision": 1,
+      "title": "Discriminant of fixed integral model",
+      "classification": "benchmark_or_reuse",
+      "status": "proposed_requires_review",
+      "preparation_status": "review_required",
+      "production_enabled": false,
+      "planning_dependencies": [],
+      "mathematical_statement": "For the integral short model E: y² = x³ − x, its Weierstrass discriminant is 64 and is nonzero.",
+      "candidate_lean_anchors": [
+        "WeierstrassCurve.Δ",
+        "Mathlib.AlgebraicGeometry.EllipticCurve.Weierstrass"
+      ],
+      "acceptance": "Use the actual curve constructor and invariant; show Δ = 64. Check existing BSD-011 and BSD-005 before assigning new work.",
+      "exact_lean_statement": null
+    },
+    {
+      "id": "PILOT-02",
+      "proposal_revision": 1,
+      "title": "Good reduction at fixture primes",
+      "classification": "formalization_candidate",
+      "status": "proposed_requires_review",
+      "preparation_status": "review_required",
+      "production_enabled": false,
+      "planning_dependencies": [
+        "PILOT-01"
+      ],
+      "mathematical_statement": "The fixed curve E has good reduction at p ∈ {5, 7, 11, 13, 17}. Its displayed integral model has discriminant a unit locally at each p.",
+      "candidate_lean_anchors": [
+        "WeierstrassCurve.hasGoodReduction_iff_isElliptic_reduction",
+        "Mathlib.AlgebraicGeometry.EllipticCurve.Reduction"
+      ],
+      "acceptance": "Certify primality and unit discriminant in the correct local ring; satisfy any minimal-model hypothesis or use an appropriate alternative theorem.",
+      "exact_lean_statement": null
+    },
+    {
+      "id": "PILOT-03",
+      "proposal_revision": 1,
+      "title": "Exact finite-field affine enumeration",
+      "classification": "benchmark_or_reuse",
+      "status": "proposed_requires_review",
+      "preparation_status": "review_required",
+      "production_enabled": false,
+      "planning_dependencies": [],
+      "mathematical_statement": "For each fixture prime p, the finite set {(x, y) in F_p² | y² = x³ − x} has the affine count recorded in the reviewed fixtures.",
+      "candidate_lean_anchors": [
+        "ZMod",
+        "Finset.filter",
+        "Finset.card"
+      ],
+      "acceptance": "Obtain exact kernel-audited proofs and compare to the independent integer enumerator; check existing BSD-012 and BSD-102 for overlapping statements.",
+      "exact_lean_statement": null
+    },
+    {
+      "id": "PILOT-04",
+      "proposal_revision": 1,
+      "title": "Point-type correspondence",
+      "classification": "formalization_candidate",
+      "status": "proposed_requires_review",
+      "preparation_status": "review_required",
+      "production_enabled": false,
+      "planning_dependencies": [
+        "PILOT-02"
+      ],
+      "mathematical_statement": "For each fixture good prime, points on the reduced elliptic curve correspond bijectively to the affine solutions together with one point at infinity.",
+      "candidate_lean_anchors": [
+        "Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Basic",
+        "Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point"
+      ],
+      "acceptance": "Use the actual point type consumed by localPolynomial, proving or reusing an equivalence and verifying the nonsingularity and finiteness assumptions.",
+      "exact_lean_statement": null
+    },
+    {
+      "id": "PILOT-05",
+      "proposal_revision": 1,
+      "title": "Point counts and Frobenius traces",
+      "classification": "proof_composition",
+      "status": "proposed_requires_review",
+      "preparation_status": "review_required",
+      "production_enabled": false,
+      "planning_dependencies": [
+        "PILOT-02",
+        "PILOT-03",
+        "PILOT-04"
+      ],
+      "mathematical_statement": "For each fixture prime, #E(F_p) = N_aff(p) + 1 and a_p = p + 1 − #E(F_p) = p − N_aff(p), with the signed traces in the reviewed fixtures.",
+      "candidate_lean_anchors": [
+        "Nat.card",
+        "Int",
+        "WeierstrassCurve.localPolynomial"
+      ],
+      "acceptance": "Count the genuine point type, not a duplicate definition. Use integer subtraction; reject off-by-one and wrong-sign fixtures.",
+      "exact_lean_statement": null
+    },
+    {
+      "id": "PILOT-06",
+      "proposal_revision": 1,
+      "title": "Actual Mathlib local polynomial",
+      "classification": "formalization_candidate",
+      "status": "proposed_requires_review",
+      "preparation_status": "review_required",
+      "production_enabled": false,
+      "planning_dependencies": [
+        "PILOT-02",
+        "PILOT-05"
+      ],
+      "mathematical_statement": "For each fixture prime, the local polynomial of E equals 1 − a_p T + pT², with the three coefficients recorded in the reviewed fixtures.",
+      "candidate_lean_anchors": [
+        "WeierstrassCurve.localPolynomial",
+        "Mathlib.AlgebraicGeometry.EllipticCurve.LFunction"
+      ],
+      "acceptance": "At least one reference theorem must use the real Mathlib definition with the correct DVR, fraction field, residue field and base-change data. A toy polynomial definition does not satisfy this gate.",
+      "exact_lean_statement": null
+    }
+  ]
+}

@@ -1,0 +1,183 @@
+{
+  "fixture": {
+    "isolated": true,
+    "synthetic": true,
+    "never_publish": true,
+    "purpose": "Exercise the public observatory against a minimal Phase 3 export without altering historical research data."
+  },
+  "schema_version": 1,
+  "snapshot": {
+    "generated_at": "2026-11-26T20:00:00+00:00",
+    "historical_event_count": 0,
+    "historical_sequence_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "event_count": 2
+  },
+  "events": [
+    {
+      "agent": "Prover",
+      "attempt_id": "attempt_fixture_000000000000000000000001",
+      "run_id": "run_fixture_000000000000000000000001",
+      "task": "PILOT-03",
+      "task_version": 1,
+      "classification": "scientific_research",
+      "status": "passed",
+      "timestamp": "2026-11-26T19:58:00+00:00"
+    },
+    {
+      "agent": "Critic",
+      "review_id": "review_fixture_000000000000000000000001",
+      "attempt_id": "attempt_fixture_000000000000000000000001",
+      "run_id": "run_fixture_000000000000000000000001",
+      "task": "PILOT-03",
+      "task_version": 1,
+      "classification": "scientific_research",
+      "status": "reviewed",
+      "timestamp": "2026-11-26T19:59:00+00:00"
+    }
+  ],
+  "research": {
+    "runs": [
+      {
+        "run_id": "run_fixture_000000000000000000000001",
+        "run_kind": "scientific_research",
+        "research_classification": "scientific_research",
+        "status": "completed",
+        "started_at": "2026-11-26T19:55:00+00:00",
+        "finished_at": "2026-11-26T20:00:00+00:00",
+        "worker_count": 1,
+        "environment_fingerprint": "1111111111111111111111111111111111111111111111111111111111111111",
+        "model_name": "fixture-model",
+        "model_digest": "sha256:fixture-only",
+        "model_configuration_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "run_configuration_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+        "identity_origin": "generated",
+        "metadata_origin": "original"
+      }
+    ],
+    "task_versions": [
+      {
+        "task_id": "PILOT-03",
+        "title": "Isolated fixture point count",
+        "task_kind": "scientific_research",
+        "program": "Website test fixture",
+        "metadata_origin": "trusted_catalog",
+        "version": 1,
+        "statement": "theorem fixture_point_count : (7 : Nat) = 7",
+        "statement_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+        "declaration_name": "fixture_point_count",
+        "imports": [
+          "Mathlib"
+        ],
+        "environment_fingerprint": "1111111111111111111111111111111111111111111111111111111111111111"
+      }
+    ],
+    "attempts": [
+      {
+        "attempt_id": "attempt_fixture_000000000000000000000001",
+        "run_id": "run_fixture_000000000000000000000001",
+        "task_id": "PILOT-03",
+        "task_version": 1,
+        "attempt_number": 1,
+        "previous_attempt_id": null,
+        "normalized_status": "verified",
+        "public_status": "passed",
+        "failure_class": null,
+        "selection_source": "deterministic_fixture",
+        "action_schema": "trusted_template_action",
+        "action_schema_version": 1,
+        "action": {
+          "tactic": "norm_num"
+        },
+        "statement_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+        "proof_source_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "environment_fingerprint": "1111111111111111111111111111111111111111111111111111111111111111",
+        "model_name": "fixture-model",
+        "model_digest": "sha256:fixture-only",
+        "model_configuration_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "verification_status": "passed",
+        "verifier_version": "fixture-verifier",
+        "lean_returncode": 0,
+        "axioms": [],
+        "axiom_audit": "passed",
+        "verification_seconds": 0.25,
+        "budget": {
+          "lean_timeout_seconds": 5
+        },
+        "diagnostic_public": "Lean accepted the isolated fixture declaration.",
+        "created_at": "2026-11-26T19:58:00+00:00",
+        "legacy_event_seq": null,
+        "metadata_origin": "original",
+        "inferred_fields": [],
+        "artifacts": [
+          {
+            "artifact_id": "artifact_fixture_000000000000000000000001",
+            "relative_path": "fixtures/WebsiteFixture.lean",
+            "declaration_name": "fixture_point_count",
+            "source_text": "import Mathlib\n\ntheorem fixture_point_count : (7 : Nat) = 7 := by\n  norm_num\n\n-- END-OF-UNTRUNCATED-ISOLATED-FIXTURE\n",
+            "source_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+            "statement_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+            "verification_status": "passed",
+            "axiom_audit": "passed",
+            "axioms": [],
+            "environment_fingerprint": "1111111111111111111111111111111111111111111111111111111111111111",
+            "created_at": "2026-11-26T19:58:00+00:00",
+            "metadata_origin": "generated",
+            "dependencies": [
+              {
+                "dependency_order": 1,
+                "dependency_kind": "lean_declaration",
+                "declaration_name": "Nat.cast_ofNat",
+                "declaration_id": "decl_fixture_nat_cast",
+                "dependency_artifact_id": null,
+                "catalog_fingerprint": "6666666666666666666666666666666666666666666666666666666666666666",
+                "signature_sha256": "7777777777777777777777777777777777777777777777777777777777777777"
+              }
+            ]
+          }
+        ],
+        "retrieval": [
+          {
+            "retrieval_id": "retrieval_fixture_000000000000000000000001",
+            "catalog_profile": "fixture-profile",
+            "catalog_fingerprint": "6666666666666666666666666666666666666666666666666666666666666666",
+            "query_text": "natural number equality",
+            "retrieval_mode": "name",
+            "result_limit": 5,
+            "query_sha256": "8888888888888888888888888888888888888888888888888888888888888888",
+            "created_at": "2026-11-26T19:57:00+00:00",
+            "results": [
+              {
+                "rank": 1,
+                "declaration_id": "decl_fixture_nat_cast",
+                "declaration_name": "Nat.cast_ofNat",
+                "declaration_kind": "theorem",
+                "module_name": "Mathlib.Data.Nat.Cast.Basic",
+                "signature_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+                "score": 12.5
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "reviews": [
+      {
+        "review_id": "review_fixture_000000000000000000000001",
+        "run_id": "run_fixture_000000000000000000000001",
+        "attempt_id": "attempt_fixture_000000000000000000000001",
+        "task_id": "PILOT-03",
+        "task_version": 1,
+        "reviewer_kind": "ai",
+        "reviewer_name": "Critic",
+        "model_name": "fixture-model",
+        "status": "reviewed",
+        "assessment": "Synthetic fixture review. This text is advisory and is not mathematical verification.",
+        "advisory_only": true,
+        "created_at": "2026-11-26T19:59:00+00:00",
+        "legacy_event_seq": null,
+        "metadata_origin": "original",
+        "inferred_fields": []
+      }
+    ]
+  }
+}
