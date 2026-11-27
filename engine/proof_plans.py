@@ -16,7 +16,8 @@ MAX_PLAN_STEPS = 8
 HASH_RE = re.compile(r'[0-9a-f]{64}\Z')
 TOKEN_RE = re.compile(r'[A-Za-z0-9_-]{1,128}\Z')
 NO_ARGUMENT_OPERATIONS = frozenset({'assumption', 'rfl', 'intro'})
-PREMISE_OPERATIONS = frozenset({'apply', 'exact', 'rw'})
+PREMISE_OPERATIONS = frozenset({'apply', 'exact', 'rw', 'have'})
+HYPOTHESIS_OPERATIONS = frozenset({'exact_hypothesis'})
 
 
 class PlanError(ValueError):
@@ -34,10 +35,13 @@ class ApprovedAction:
     declaration_name: str | None = None
     declaration_id: str | None = None
     signature_sha256: str | None = None
+    hypothesis_id: str | None = None
+    requires_hypotheses: tuple[str, ...] = ()
+    produces_hypothesis: str | None = None
 
     @property
     def key(self):
-        return self.operation, self.premise_id or ''
+        return self.operation, self.premise_id or self.hypothesis_id or ''
 
 
 @dataclass(frozen=True)
@@ -62,6 +66,19 @@ class ValidatedPlan:
     @property
     def action_ids(self):
         return tuple(action.action_id for action in self.actions)
+
+    @property
+    def hypothesis_provenance(self):
+        return tuple(
+            {
+                'hypothesis_id': action.produces_hypothesis,
+                'action_id': action.action_id,
+                'premise_id': action.premise_id,
+                'declaration_id': action.declaration_id,
+            }
+            for action in self.actions
+            if action.produces_hypothesis is not None
+        )
 
 
 def _unique_object(pairs):
@@ -114,10 +131,27 @@ def _validate_context(context):
             raise ValueError('trusted action key mismatch')
         if not TOKEN_RE.fullmatch(action.action_id):
             raise ValueError('invalid trusted action identifier')
-        if action.operation not in NO_ARGUMENT_OPERATIONS | PREMISE_OPERATIONS:
+        if action.operation not in (
+            NO_ARGUMENT_OPERATIONS | PREMISE_OPERATIONS | HYPOTHESIS_OPERATIONS
+        ):
             raise ValueError('invalid trusted action operation')
         if '\n' in action.lean_fragment or '\r' in action.lean_fragment:
             raise ValueError('trusted Lean fragments must be single-line')
+        identifiers = (
+            (action.hypothesis_id,) + action.requires_hypotheses
+            + ((action.produces_hypothesis,) if action.produces_hypothesis else ())
+        )
+        if any(identifier is not None and not TOKEN_RE.fullmatch(identifier) for identifier in identifiers):
+            raise ValueError('invalid trusted hypothesis identifier')
+        if action.operation == 'have' and (
+            action.premise_id is None or action.produces_hypothesis is None
+        ):
+            raise ValueError('trusted have action requires a premise and output hypothesis')
+        if action.operation == 'exact_hypothesis' and (
+            action.hypothesis_id is None
+            or action.requires_hypotheses != (action.hypothesis_id,)
+        ):
+            raise ValueError('trusted hypothesis action has inconsistent requirements')
 
 
 def validate_and_render(raw, context):
@@ -150,7 +184,8 @@ def validate_and_render(raw, context):
     normalized_steps = []
     actions = []
     seen = set()
-    for step in steps:
+    available_hypotheses = set()
+    for index, step in enumerate(steps):
         if type(step) is not dict or type(step.get('operation')) is not str:
             raise PlanError('forbidden_action', 'proof plan step is not structured')
         operation = step['operation']
@@ -163,6 +198,14 @@ def validate_and_render(raw, context):
                 raise PlanError('forbidden_action', 'premise identifier is invalid')
             key = operation, premise_id
             normalized = {'operation': operation, 'premise_id': premise_id}
+        elif operation in HYPOTHESIS_OPERATIONS and set(step) == {
+            'operation', 'hypothesis_id'
+        }:
+            hypothesis_id = step['hypothesis_id']
+            if type(hypothesis_id) is not str or not TOKEN_RE.fullmatch(hypothesis_id):
+                raise PlanError('forbidden_action', 'hypothesis identifier is invalid')
+            key = operation, hypothesis_id
+            normalized = {'operation': operation, 'hypothesis_id': hypothesis_id}
         else:
             raise PlanError('forbidden_action', 'operation or step fields are not allowed')
         if key not in approved:
@@ -170,8 +213,21 @@ def validate_and_render(raw, context):
         if key in seen:
             raise PlanError('duplicate_action', 'proof plan repeats an action')
         seen.add(key)
+        action = approved[key]
+        missing = set(action.requires_hypotheses) - available_hypotheses
+        if missing:
+            raise PlanError(
+                'invalid_sequence',
+                'proof plan uses a hypothesis before its reviewed derivation',
+            )
+        if action.produces_hypothesis is not None:
+            if action.produces_hypothesis in available_hypotheses:
+                raise PlanError('invalid_sequence', 'proof plan redefines a hypothesis')
+            if index == len(steps) - 1:
+                raise PlanError('invalid_sequence', 'proof plan ends with an open goal')
+            available_hypotheses.add(action.produces_hypothesis)
         normalized_steps.append(normalized)
-        actions.append(approved[key])
+        actions.append(action)
     return ValidatedPlan(tuple(normalized_steps), tuple(actions))
 
 

@@ -10,6 +10,7 @@ from research_objectives import (
     CATALOG_FINGERPRINT,
     CATALOG_PROFILE,
     FROZEN_STATEMENT_HASHES,
+    MULTISTEP_OBJECTIVES,
     OBJECTIVES,
     PINNED_DECLARATIONS,
     validate_objectives,
@@ -40,6 +41,19 @@ class ResearchObjectiveTests(unittest.TestCase):
             self.assertTrue(declaration.declaration_id.startswith('decl_'))
             self.assertEqual(69, len(declaration.declaration_id))
             self.assertRegex(declaration.signature_sha256, r'^[0-9a-f]{64}$')
+
+    def test_multistep_objective_is_separate_reviewed_and_frozen(self):
+        self.assertEqual(1, len(MULTISTEP_OBJECTIVES))
+        objective = MULTISTEP_OBJECTIVES[0]
+        self.assertEqual('SRI-005', objective.task_id)
+        self.assertEqual(2, objective.max_plan_steps)
+        self.assertEqual(('have', 'exact_hypothesis'), tuple(
+            action.operation for action in objective.actions
+        ))
+        self.assertEqual(
+            FROZEN_STATEMENT_HASHES[(objective.task_id, objective.version)],
+            objective.statement_sha256,
+        )
 
 
 if __name__ == '__main__':

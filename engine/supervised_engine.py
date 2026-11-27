@@ -26,6 +26,7 @@ from execution_security import (
     verify_isolation_available,
 )
 from proof_plans import PlanContext, PlanError, serialize_plan, validate_and_render
+from model_interface import require_model_interface
 from research_objectives import (
     CATALOG_FINGERPRINT,
     CATALOG_PROFILE,
@@ -41,7 +42,9 @@ from research_store import (
     migrate_database,
     sha256_text,
 )
+from research_memory import ResearchMemory
 from retrieval.search import Catalog
+from retrieval.search_v11 import IntelligentCatalog, RETRIEVAL_VERSION
 from verification import VerificationResult, verify_task_candidate
 
 
@@ -59,7 +62,7 @@ DEFAULT_ATTEMPTS = 4
 DEFAULT_LEAN_TIMEOUT_SECONDS = 120
 RETRIEVAL_LIMIT = 10
 MAX_RETRIEVAL_CONTEXT_BYTES = 24000
-PLAN_SCHEMA_VERSION = 1
+PLAN_SCHEMA_VERSION = 2
 REPORT_SCHEMA_VERSION = 1
 ARMS = ('deterministic', 'ai_no_retrieval', 'ai_with_retrieval')
 
@@ -70,6 +73,8 @@ class SupervisedEngineError(RuntimeError):
 
 class CatalogAccess:
     """Small read-only adapter around the frozen B1 catalog."""
+
+    retrieval_version = 'b1-frozen'
 
     def __init__(self, profile=CATALOG_PROFILE):
         self.catalog = Catalog(profile)
@@ -103,6 +108,25 @@ class CatalogAccess:
 
     def search(self, query, limit=RETRIEVAL_LIMIT, mode='name'):
         return self.catalog.search(query, limit=limit, mode=mode)
+
+
+class IntelligentCatalogAccess(CatalogAccess):
+    """Read-only adapter for the frozen V1.1 experimental ranking layer."""
+
+    retrieval_version = RETRIEVAL_VERSION
+
+    def __init__(self, profile=CATALOG_PROFILE):
+        self.catalog = IntelligentCatalog(profile)
+        self.profile = profile
+        self.fingerprint = self.catalog.fingerprint
+
+    def search(self, query, limit=RETRIEVAL_LIMIT, mode='combined'):
+        if mode != 'combined':
+            raise ValueError('V1.1 integration uses the combined retrieval category')
+        result = dict(self.catalog.search(query, limit=limit, mode='intelligent'))
+        result['ranking_mode'] = result['mode']
+        result['mode'] = mode
+        return result
 
 
 class OllamaClient:
@@ -211,11 +235,14 @@ def plan_context(objective):
 def _plan_schema(context):
     no_argument = []
     premise = []
-    for operation, premise_id in context.actions:
-        if premise_id:
-            premise.append((operation, premise_id))
+    hypothesis = []
+    for action in context.actions.values():
+        if action.hypothesis_id:
+            hypothesis.append((action.operation, action.hypothesis_id))
+        elif action.premise_id:
+            premise.append((action.operation, action.premise_id))
         else:
-            no_argument.append(operation)
+            no_argument.append(action.operation)
     step_variants = []
     if no_argument:
         step_variants.append({
@@ -235,6 +262,19 @@ def _plan_schema(context):
                 'premise_id': {'type': 'string', 'enum': sorted(premise_ids)},
             },
             'required': ['operation', 'premise_id'],
+            'additionalProperties': False,
+        })
+    by_operation = {}
+    for operation, hypothesis_id in hypothesis:
+        by_operation.setdefault(operation, []).append(hypothesis_id)
+    for operation, hypothesis_ids in sorted(by_operation.items()):
+        step_variants.append({
+            'type': 'object',
+            'properties': {
+                'operation': {'type': 'string', 'enum': [operation]},
+                'hypothesis_id': {'type': 'string', 'enum': sorted(hypothesis_ids)},
+            },
+            'required': ['operation', 'hypothesis_id'],
             'additionalProperties': False,
         })
     return {
@@ -305,11 +345,17 @@ def _action_menu(objective):
         if action.premise_id:
             item['premise_id'] = action.premise_id
             item['approved_declaration'] = action.declaration_name
+        if action.hypothesis_id:
+            item['hypothesis_id'] = action.hypothesis_id
+        if action.requires_hypotheses:
+            item['requires_hypotheses'] = list(action.requires_hypotheses)
+        if action.produces_hypothesis:
+            item['produces_hypothesis'] = action.produces_hypothesis
         menu.append(item)
     return menu
 
 
-def build_prompt(objective, retrieval_context, history):
+def build_prompt(objective, retrieval_context, history, research_memory=()):
     payload = {
         'classification': 'known-result benchmark; not a BSD discovery',
         'task_id': objective.task_id,
@@ -320,8 +366,10 @@ def build_prompt(objective, retrieval_context, history):
         'approved_actions': _action_menu(objective),
         'retrieval_evidence': retrieval_context,
         'previous_attempts': history,
+        'research_memory': list(research_memory),
         'instruction': (
-            'Choose one approved action for this single-step objective. '
+            'Choose an ordered sequence of approved actions within the step budget. '
+            'Derive each required hypothesis before using it. '
             'Retrieval evidence is advisory and can be empty. '
             'Use only approved operation and premise identifiers. Return identities exactly.'
         ),
@@ -346,16 +394,32 @@ def _not_executed_result(objective, relative_path, status, message):
 
 def _deterministic_plans(context):
     plans = []
-    for operation, premise_id in context.actions:
+    if context.max_steps > 1:
+        complete_steps = []
+        for action in context.actions.values():
+            step = {'operation': action.operation}
+            if action.hypothesis_id:
+                step['hypothesis_id'] = action.hypothesis_id
+            elif action.premise_id:
+                step['premise_id'] = action.premise_id
+            complete_steps.append(step)
+        if len(complete_steps) <= context.max_steps:
+            plans.append(serialize_plan(context, complete_steps))
+    for action in context.actions.values():
+        operation = action.operation
         step = {'operation': operation}
-        if premise_id:
-            step['premise_id'] = premise_id
-        plans.append(serialize_plan(context, [step]))
+        if action.hypothesis_id:
+            step['hypothesis_id'] = action.hypothesis_id
+        elif action.premise_id:
+            step['premise_id'] = action.premise_id
+        serialized = serialize_plan(context, [step])
+        if serialized not in plans:
+            plans.append(serialized)
     if len(plans) < MAX_ATTEMPTS:
         exact_steps = [
             {'operation': operation, 'premise_id': premise_id}
             for operation, premise_id in context.actions
-            if premise_id
+            if premise_id and operation != 'exact_hypothesis'
         ]
         if len(exact_steps) >= 2:
             plans.append(serialize_plan(context, exact_steps[:2]))
@@ -413,6 +477,7 @@ def run_arm(
     memory_limit_mb=DEFAULT_MEMORY_LIMIT_MB,
     session_budget=None,
     require_isolation=True,
+    retrieval_mode='name',
 ):
     if arm not in ARMS:
         raise ValueError('unknown experimental arm')
@@ -422,6 +487,10 @@ def run_arm(
         raise ValueError('deterministic arm cannot have a model')
     if arm != 'deterministic' and (model not in SUPPORTED_MODELS or model_client is None):
         raise ValueError('AI arms require an approved local model client')
+    if retrieval_mode not in {'name', 'combined'}:
+        raise ValueError('retrieval mode must be name or combined')
+    if model_client is not None:
+        require_model_interface(model_client)
     run_configuration = {
         'engine': 'supervised_engine',
         'arm': arm,
@@ -435,7 +504,11 @@ def run_arm(
         ),
         'isolation_version': ISOLATION_VERSION if require_isolation else None,
         'retrieval_profile': CATALOG_PROFILE if arm == 'ai_with_retrieval' else None,
-        'retrieval_mode': 'name' if arm == 'ai_with_retrieval' else None,
+        'retrieval_mode': retrieval_mode if arm == 'ai_with_retrieval' else None,
+        'retrieval_version': (
+            getattr(catalog, 'retrieval_version', 'unspecified')
+            if arm == 'ai_with_retrieval' else None
+        ),
         'plan_schema_version': PLAN_SCHEMA_VERSION,
     }
     model_configuration = MODEL_OPTIONS if model else {}
@@ -467,7 +540,7 @@ def run_arm(
             retrieval_seconds = 0.0
             if arm == 'ai_with_retrieval':
                 query_record, retrieval_context, retrieval_seconds = retrieve_objective(
-                    catalog, objective, mode='name'
+                    catalog, objective, mode=retrieval_mode
                 )
             retrieved_ids = {
                 item['declaration_id']
@@ -475,6 +548,8 @@ def run_arm(
             }
             deterministic = _deterministic_plans(context)
             previous_attempt_id = None
+            memory = ResearchMemory(store.connection)
+            memory_summary = memory.prompt_summary(objective.task_id, objective.version)
             history = []
             seen_plans = set()
             objective_result = {
@@ -500,7 +575,12 @@ def run_arm(
                     else:
                         plan_error = PlanError('invalid_steps', 'deterministic plan budget exhausted')
                 else:
-                    prompt = build_prompt(objective, retrieval_context, history)
+                    prompt = build_prompt(
+                        objective,
+                        retrieval_context,
+                        history,
+                        research_memory=memory_summary,
+                    )
                     try:
                         model_timeout = (
                             300
@@ -532,7 +612,19 @@ def run_arm(
                         plan_error = PlanError('duplicate_action', 'duplicate plan in this arm')
                         plan = None
                     else:
-                        seen_plans.add(plan_identity)
+                        prior_failure = memory.identical_mathematical_failure(
+                            objective.task_id,
+                            objective.version,
+                            plan_identity,
+                        )
+                        if prior_failure is not None:
+                            plan_error = PlanError(
+                                'repeated_failed_strategy',
+                                'identical prior mathematical or verification failure',
+                            )
+                            plan = None
+                        else:
+                            seen_plans.add(plan_identity)
                 relative_path = (
                     output_directory.relative_to(root)
                     / 'proofs'
@@ -555,6 +647,7 @@ def run_arm(
                         'schema_version': PLAN_SCHEMA_VERSION,
                         'validation_code': plan_error.code,
                         'raw_response_sha256': None if raw is None else sha256_text(raw),
+                        'research_memory': list(memory_summary),
                     }
                     action_ids = ()
                     dependencies = ()
@@ -576,6 +669,8 @@ def run_arm(
                         'steps': list(plan.steps),
                         'action_ids': list(plan.action_ids),
                         'plan_sha256': plan_identity,
+                        'hypothesis_provenance': list(plan.hypothesis_provenance),
+                        'research_memory': list(memory_summary),
                     }
                     action_ids = plan.action_ids
                     dependencies = _dependencies(plan, retrieved_ids)
@@ -663,7 +758,9 @@ def run_arm(
 def _source_hashes(root):
     names = (
         'engine/execution_security.py',
+        'engine/model_interface.py',
         'engine/proof_plans.py',
+        'engine/research_memory.py',
         'engine/research_objectives.py',
         'engine/supervised_engine.py',
         'engine/research_store.py',

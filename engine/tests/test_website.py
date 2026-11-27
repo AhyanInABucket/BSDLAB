@@ -159,6 +159,15 @@ class WebsiteTests(unittest.TestCase):
         self.assertNotIn('WebSocket', self.script)
         self.assertNotIn('EventSource', self.script)
 
+    def test_sponsorship_section_is_explicit_and_does_not_invent_sponsors(self):
+        self.assertIn('id="support"', self.index)
+        self.assertIn('No sponsors announced', self.index)
+        self.assertIn('Future approved sponsor', self.index)
+        self.assertIn('BSDLAB#support-bsd-lab', self.index)
+        self.assertIn('BSDLAB#contributing', self.index)
+        self.assertIn('.support-section', self.styles)
+        self.assertNotIn('<img', self.index.split('id="support"', 1)[1])
+
 
 if __name__ == '__main__':
     unittest.main()

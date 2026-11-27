@@ -118,6 +118,55 @@ class ProofPlanTests(unittest.TestCase):
         self.assert_rejected(payload, 'invalid_steps')
         self.assert_rejected(' ' * (MAX_PLAN_BYTES + 1), 'invalid_json')
 
+    def test_reviewed_hypothesis_derivation_requires_valid_order(self):
+        context = PlanContext(
+            task_id='SRI-MULTI',
+            task_version=1,
+            statement_sha256='1' * 64,
+            catalog_fingerprint='2' * 64,
+            actions=MappingProxyType({
+                ('have', 'premise-relation'): ApprovedAction(
+                    'action-have',
+                    'have',
+                    'have h_relation : P := Trusted.relation',
+                    premise_id='premise-relation',
+                    declaration_name='Trusted.relation',
+                    declaration_id='decl_' + '3' * 64,
+                    signature_sha256='4' * 64,
+                    produces_hypothesis='hyp-relation',
+                ),
+                ('exact_hypothesis', 'hyp-relation'): ApprovedAction(
+                    'action-close',
+                    'exact_hypothesis',
+                    'exact h_relation',
+                    hypothesis_id='hyp-relation',
+                    requires_hypotheses=('hyp-relation',),
+                ),
+            }),
+            max_steps=2,
+        )
+        valid = serialize_plan(context, [
+            {'operation': 'have', 'premise_id': 'premise-relation'},
+            {'operation': 'exact_hypothesis', 'hypothesis_id': 'hyp-relation'},
+        ])
+        plan = validate_and_render(valid, context)
+        self.assertEqual(
+            ('have h_relation : P := Trusted.relation', 'exact h_relation'),
+            plan.proof_steps,
+        )
+        self.assertEqual('hyp-relation', plan.hypothesis_provenance[0]['hypothesis_id'])
+        invalid = serialize_plan(context, [
+            {'operation': 'exact_hypothesis', 'hypothesis_id': 'hyp-relation'},
+            {'operation': 'have', 'premise_id': 'premise-relation'},
+        ])
+        with self.assertRaisesRegex(PlanError, 'before its reviewed derivation'):
+            validate_and_render(invalid, context)
+        open_goal = serialize_plan(
+            context, [{'operation': 'have', 'premise_id': 'premise-relation'}]
+        )
+        with self.assertRaisesRegex(PlanError, 'open goal'):
+            validate_and_render(open_goal, context)
+
 
 if __name__ == '__main__':
     unittest.main()

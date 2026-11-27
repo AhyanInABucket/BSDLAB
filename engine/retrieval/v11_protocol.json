@@ -1,0 +1,34 @@
+{
+  "candidate_limit": 4000,
+  "classification": "internal-held-out-not-independent",
+  "dataset_requirements": {
+    "dataset_sha256": null,
+    "family_disjoint_from_development": true,
+    "minimum_negative_queries": 12,
+    "minimum_positive_queries": 24,
+    "prepared_by": "collaborator_or_separate_review_pass",
+    "status": "awaiting_frozen_dataset"
+  },
+  "evaluation_id": "bsd-lab-v1.1-retrieval-v1",
+  "metric_cutoffs": [5, 10],
+  "metrics": [
+    "recall_at_5",
+    "recall_at_10",
+    "mean_reciprocal_rank_at_10",
+    "all_required_premises_at_5",
+    "all_required_premises_at_10",
+    "authorized_result_rate",
+    "deterministic_repeated_results",
+    "latency_p50_ms",
+    "latency_p95_ms"
+  ],
+  "mode_order": ["b1_name", "v11_intelligent"],
+  "negative_semantics": "absence of a result is not evidence that a theorem does not exist",
+  "profile_policy": "each query names one approved immutable import profile",
+  "protocol_schema_version": 1,
+  "ranking_implementation": "engine/retrieval/search_v11.py",
+  "ranking_implementation_sha256": "36df7a2b2097bfc09ba05a8493458e82de7cb4c4c21673d8bc2a4f4e65793346",
+  "repetitions_per_query": 3,
+  "result_limit": 10,
+  "tuning_policy": "do not tune against this dataset after its sha256 is frozen"
+}

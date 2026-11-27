@@ -1,0 +1,52 @@
+{
+  "schema": "bsd-lab-offline-contribution",
+  "schema_version": 1,
+  "objective": {
+    "task_id": "SRI-005",
+    "task_version": 1,
+    "statement_sha256": "974181b00e5267226ae0504a9d49f781c1dec5544b829000181cf304bea7e5e4"
+  },
+  "proof_plan": {
+    "task_id": "SRI-005",
+    "task_version": 1,
+    "statement_sha256": "974181b00e5267226ae0504a9d49f781c1dec5544b829000181cf304bea7e5e4",
+    "catalog_fingerprint": "a332651e2bb344efd1af52d15b2d412c9d0990e9701f85f6c4fc0cb29a504609",
+    "steps": [
+      {
+        "operation": "have",
+        "premise_id": "premise-b-relation"
+      },
+      {
+        "operation": "exact_hypothesis",
+        "hypothesis_id": "hyp-b-relation"
+      }
+    ]
+  },
+  "model": {
+    "provider": "contributor-local",
+    "name": "example-model",
+    "digest": null,
+    "configuration": {
+      "temperature": 0
+    }
+  },
+  "dependencies": [
+    {
+      "declaration_id": "decl_903c9fd51c71f45c8216f1235ff806f3cc5aa498206fac8a95316b4b6e59454e",
+      "signature_sha256": "09d8048983d5d83a9900d4e06c529a19a8d06f520f11e4cfee2ea50291a5c84a",
+      "catalog_fingerprint": "a332651e2bb344efd1af52d15b2d412c9d0990e9701f85f6c4fc0cb29a504609"
+    }
+  ],
+  "verification_evidence": {
+    "claimed_status": "not_run",
+    "source_sha256": null,
+    "report_sha256": null,
+    "axioms": []
+  },
+  "reproducibility": {
+    "platform": "macOS-arm64",
+    "lean_version": "v4.31.0-arm64-apple-darwin24.6.0",
+    "lake_manifest_sha256": "20296449ea47fc99d5032c3057c572c666a7ea5145cf25661bcbef7138c60729",
+    "catalog_fingerprint": "a332651e2bb344efd1af52d15b2d412c9d0990e9701f85f6c4fc0cb29a504609"
+  }
+}

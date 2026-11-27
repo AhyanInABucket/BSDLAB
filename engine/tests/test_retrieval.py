@@ -39,6 +39,13 @@ from engine.retrieval.search import (
     expanded_query_tokens,
     query_tokens,
 )
+from engine.retrieval.evaluate_v11 import (
+    EvaluationNotFrozen,
+    evaluation_fingerprint,
+    load_protocol,
+    validate_frozen_dataset,
+)
+from engine.retrieval.search_v11 import IntelligentCatalog, query_features
 
 
 FINGERPRINT = '1' * 64
@@ -102,6 +109,23 @@ class RetrievalTests(unittest.TestCase):
         self.assertIn('padic', expanded_query_tokens(query))
         self.assertIn('card', expanded_query_tokens('finite cardinality equivalence'))
         self.assertIn('equiv', expanded_query_tokens('finite cardinality equivalence'))
+
+    def test_v11_normalizes_symbols_and_freezes_claims_until_new_dataset_exists(self):
+        features = query_features('WeierstrassCurve map_Δ from ℤ to ℚ')
+        self.assertIn('delta', features.tokens)
+        self.assertIn('discriminant', features.tokens)
+        self.assertIn('integer', features.tokens)
+        self.assertIn('rational', features.tokens)
+        protocol = load_protocol()
+        self.assertEqual('awaiting_frozen_dataset', protocol['dataset_requirements']['status'])
+        self.assertIsNone(protocol['dataset_requirements']['dataset_sha256'])
+        self.assertEqual(
+            hashlib.sha256((ROOT / 'engine' / 'retrieval' / 'search_v11.py').read_bytes()).hexdigest(),
+            protocol['ranking_implementation_sha256'],
+        )
+        self.assertEqual(64, len(evaluation_fingerprint()))
+        with self.assertRaisesRegex(EvaluationNotFrozen, 'not yet supplied'):
+            validate_frozen_dataset(ROOT / 'engine' / 'tests' / 'fixtures' / 'retrieval_development.json')
 
     def test_extraction_rejects_unauthorized_usable_declaration(self):
         profile = get_profile('pilot-upstream')
@@ -197,6 +221,24 @@ class RetrievalTests(unittest.TestCase):
             self.assertEqual('not_assessed', first['existence_conclusion'])
             self.assertEqual('no_matches', no_matches['status'])
             self.assertEqual('not_assessed', no_matches['existence_conclusion'])
+
+    def test_v11_search_is_deterministic_and_reports_dependency_matches(self):
+        with tempfile.TemporaryDirectory() as directory:
+            catalog_root = Path(directory)
+            with patch('engine.retrieval.profiles.CATALOG_ROOT', catalog_root):
+                self._make_catalog(catalog_root)
+                with IntelligentCatalog('pilot-upstream') as catalog:
+                    first = catalog.search('finite point cardinality local polynomial')
+                    second = catalog.search('finite point cardinality local polynomial')
+                    baseline = catalog.search('local polynomial', mode='name')
+            self.assertEqual(first, second)
+            self.assertEqual('intelligent', first['mode'])
+            self.assertEqual('WeierstrassCurve.localPolynomial', first['results'][0]['name'])
+            self.assertIn(
+                'Nat.card',
+                first['results'][0]['matched_dependency_constants'],
+            )
+            self.assertEqual('name', baseline['mode'])
 
     def test_tampered_database_and_stale_catalog_are_rejected(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -20,6 +20,7 @@ FROZEN_STATEMENT_HASHES = MappingProxyType({
     ('SRI-002', 1): '992c7cb1e74440ba91e0bd97d03ec84fee0b0d79d47dac145236832780cdaf38',
     ('SRI-003', 1): 'a899a21603472715abe366b5fbc2d5103284ba58c02bfe420610ea591780f95c',
     ('SRI-004', 1): '53a32f055af8dd53f777479f83923bc0915ef00604f06a4519c668bfaa1590fb',
+    ('SRI-005', 1): '974181b00e5267226ae0504a9d49f781c1dec5544b829000181cf304bea7e5e4',
 })
 
 
@@ -126,6 +127,52 @@ def _objective(task_id, name, suffix, query, premise_actions):
     )
 
 
+def _multistep_objective():
+    task_id = 'SRI-005'
+    version = 1
+    name = 'supervised_b_relation_symmetric'
+    statement = (
+        'theorem supervised_b_relation_symmetric (W : WeierstrassCurve ℚ) :\n'
+        '    W.b₂*W.b₆ - W.b₄^2 = 4*W.b₈'
+    )
+    expected_hash = FROZEN_STATEMENT_HASHES[(task_id, version)]
+    if _hash(statement) != expected_hash:
+        raise ValueError(f'frozen statement changed for {task_id}@{version}')
+    declaration = PINNED_DECLARATIONS['premise-b-relation']
+    return ResearchObjective(
+        task_id=task_id,
+        version=version,
+        name=name,
+        statement=statement,
+        statement_sha256=expected_hash,
+        program='Supervised multistep known-result validation objective',
+        retrieval_query='symmetric Weierstrass b relation b2 b6 b4 b8',
+        actions=(
+            ApprovedAction(
+                action_id='action-have-b-relation',
+                operation='have',
+                premise_id=declaration.premise_id,
+                lean_fragment=(
+                    'have h_b_relation : 4*W.b₈ = W.b₂*W.b₆ - W.b₄^2 := '
+                    'WeierstrassCurve.b_relation W'
+                ),
+                declaration_name=declaration.name,
+                declaration_id=declaration.declaration_id,
+                signature_sha256=declaration.signature_sha256,
+                produces_hypothesis='hyp-b-relation',
+            ),
+            ApprovedAction(
+                action_id='action-exact-b-relation-symm',
+                operation='exact_hypothesis',
+                hypothesis_id='hyp-b-relation',
+                requires_hypotheses=('hyp-b-relation',),
+                lean_fragment='exact h_b_relation.symm',
+            ),
+        ),
+        max_plan_steps=2,
+    )
+
+
 RELATION_ACTIONS = (
     _premise_action(
         'action-b-relation',
@@ -184,6 +231,8 @@ OBJECTIVES = (
     ),
 )
 
+MULTISTEP_OBJECTIVES = (_multistep_objective(),)
+
 
 def validate_objectives(objectives=OBJECTIVES):
     identities = set()
@@ -215,3 +264,4 @@ def validate_objectives(objectives=OBJECTIVES):
 
 
 validate_objectives()
+validate_objectives(MULTISTEP_OBJECTIVES)

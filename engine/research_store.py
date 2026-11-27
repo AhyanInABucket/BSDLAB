@@ -864,6 +864,9 @@ class ResearchStore:
         created_at = created_at or utc_now()
         artifact_source = self._artifact_source(verification)
         public_diagnostic = self._sanitize_public_text(verification.output)
+        action_schema_version = (action or {}).get('schema_version', 1)
+        if type(action_schema_version) is not int or action_schema_version < 1:
+            raise ResearchStoreError('action schema version must be a positive integer')
         action_json = canonical_json(action or {})
         model_json = canonical_json(model_configuration or {})
         budget_json = canonical_json(budget or {})
@@ -897,7 +900,7 @@ class ResearchStore:
                   axiom_audit, verification_seconds, budget_json, diagnostic_text,
                   diagnostic_public, created_at, legacy_event_seq, metadata_origin,
                   inferred_fields_json
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'trusted_template_action', 1, ?, ?, ?,
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'trusted_template_action', ?, ?, ?, ?,
                           ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, 'original', '[]')
                 """,
                 (
@@ -911,6 +914,7 @@ class ResearchStore:
                     verification.public_status,
                     _failure_class(verification.status),
                     selection_source,
+                    action_schema_version,
                     action_json,
                     statement_hash,
                     verification.source_sha256,

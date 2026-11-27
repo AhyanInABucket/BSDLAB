@@ -8,6 +8,33 @@ express them, not on claiming solutions.
   <img src="millennium_problems.png" alt="The seven Millennium Prize Problems">
 </p>
 
+## BSD Lab research layer
+
+BSD Lab adds a supervised, reproducible research layer focused on the Birch and
+Swinnerton-Dyer conjecture. It combines immutable Lean task identities, theorem
+retrieval from pinned imports, restricted proof plans, exact axiom audits, normalized
+SQLite research memory and a static read-only observatory. The BSD conjecture remains
+unsolved; verified benchmark or local-factor results are not a percentage of progress
+toward a complete proof.
+
+The original Millennium Problem formalizations remain under `Problems/` and retain
+their upstream attribution. BSD Lab code lives primarily under `engine/`, `BSDLab/`
+and `docs/`. The public observatory is available through GitHub Pages and reads only a
+sanitized snapshot; it exposes no model, database or proof-execution endpoint.
+
+### Safe local checks
+
+```bash
+python3 -B -m unittest discover -s engine/tests -v
+lake env lean BSDLab/Demo.lean
+python3 -m http.server 8000 --bind 127.0.0.1 --directory docs
+```
+
+Open `http://127.0.0.1:8000/` for the local read-only website preview. The supervised
+engine is intentionally not a continuous service. See `CONTRIBUTING.md` for setup,
+offline mathematical submissions and reproducibility requirements, and `SECURITY.md`
+for the execution boundary.
+
 ## Getting started
 
 ```bash
@@ -116,6 +143,10 @@ targets. A regression witness is expected to stop compiling when the statement i
 | `Tests/` | Compiled sanity checks and regression witnesses |
 | `scripts/clay_refs.py` | Downloads or verifies the Clay PDFs |
 | `.github/workflows/ci.yml` | Continuous integration: build and PDF verification |
+| `engine/` | Restricted proof planning, verification, research memory and retrieval |
+| `BSDLab/` | BSD Lab demonstrations and isolated reviewed scientific formalizations |
+| `docs/` | Static read-only research observatory |
+| `examples/contributions/` | Data-only offline contribution examples |
 
 ## History of statement fixes
 
@@ -134,9 +165,26 @@ targets. A regression witness is expected to stop compiling when the statement i
 - [Lean 4](https://leanprover.github.io/)
 - [Mathlib documentation](https://leanprover-community.github.io/mathlib4_docs/)
 
+## Support BSD Lab
+
+BSD Lab welcomes bounded compute, mathematical review and reproducibility support. No sponsor is
+currently announced, and support does not imply progress toward solving BSD. Until a reviewed
+public contact channel is enabled, use the repository's contribution process for non-sensitive
+collaboration proposals. Never place payment details, credentials or private contracts in an issue,
+pull request or research artifact.
+
 ## Contributing
 
 Contributions that improve the accuracy of the statements, replace temporary mathematical
 interfaces with native Mathlib constructions, add tests, or provide formal proofs are welcome.
 Statement changes should come with a test in `Tests/` showing that the new statement is not
 trivially provable or refutable.
+
+BSD Lab contributions must also follow `CONTRIBUTING.md`. External model output and verification
+claims are untrusted data: submissions are reviewed offline, never executed automatically and never
+promoted directly into the research database.
+
+## License and attribution
+
+The repository is licensed under Apache-2.0; see `LICENSE`. Pinned Lean packages keep their own
+licenses and notices. The current dependency audit is recorded in `THIRD_PARTY_NOTICES.md`.

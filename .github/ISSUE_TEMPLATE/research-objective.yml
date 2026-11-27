@@ -1,0 +1,40 @@
+name: Research objective
+description: Propose a versioned mathematical objective for review
+title: "[Objective] "
+labels: ["research-objective", "review-required"]
+body:
+  - type: markdown
+    attributes:
+      value: Proposed objectives are unverified until approved, formalized and checked.
+  - type: input
+    id: identity
+    attributes:
+      label: Proposed stable identity and version
+      placeholder: PILOT-XX@1
+    validations:
+      required: true
+  - type: textarea
+    id: statement
+    attributes:
+      label: Exact mathematical statement
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Mathematical and Lean dependencies
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Verification and acceptance tests
+    validations:
+      required: true
+  - type: checkboxes
+    id: integrity
+    attributes:
+      label: Integrity
+      options:
+        - label: This proposal is not presented as an established theorem or a BSD solution.
+          required: true

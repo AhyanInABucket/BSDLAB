@@ -116,7 +116,9 @@ class SupervisedEngineTests(unittest.TestCase):
         (self.root / 'lakefile.toml').write_text('name = "test"\n', encoding='utf-8')
         source_files = (
             'execution_security.py',
+            'model_interface.py',
             'proof_plans.py',
+            'research_memory.py',
             'research_objectives.py',
             'supervised_engine.py',
             'research_store.py',
@@ -249,11 +251,18 @@ class SupervisedEngineTests(unittest.TestCase):
                 model_digest='model-digest',
                 model_client=model,
                 verifier=self.fake_verifier,
+                retrieval_mode='combined',
             )
             self.assertEqual(1, summary['verified_count'])
+            self.assertEqual(
+                [(objective.retrieval_query, 10, 'combined')],
+                catalog.search_calls,
+            )
             attempt = store.public_snapshot()['research']['attempts'][0]
             self.assertEqual('verified', attempt['normalized_status'])
+            self.assertEqual(2, attempt['action_schema_version'])
             self.assertEqual(CATALOG_FINGERPRINT, attempt['retrieval'][0]['catalog_fingerprint'])
+            self.assertEqual('combined', attempt['retrieval'][0]['retrieval_mode'])
             dependency = next(
                 item for item in attempt['artifacts'][0]['dependencies']
                 if item['dependency_kind'] == 'retrieved_declaration'

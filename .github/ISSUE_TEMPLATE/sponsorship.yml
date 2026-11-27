@@ -1,0 +1,27 @@
+name: Sponsorship inquiry
+description: Start a public, non-sensitive discussion about supporting BSD Lab
+title: "[Sponsorship] "
+labels: ["sponsorship-inquiry"]
+body:
+  - type: markdown
+    attributes:
+      value: Do not include payment details, credentials, contracts or other sensitive information.
+  - type: dropdown
+    id: support
+    attributes:
+      label: Type of support
+      options:
+        - Computational resources
+        - Research funding
+        - Mathematical expertise
+        - Software engineering
+        - Other collaboration
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: Public summary
+      description: Briefly describe the proposed support without sensitive details.
+    validations:
+      required: true
